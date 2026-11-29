@@ -10,7 +10,8 @@ var KINDS = [
   ["mm", "Middleman requests", "When you are chosen as middleman"],
   ["vote", "New value votes", "When someone starts a vote"],
   ["upd", "Wiki updates", "When an update is posted on the home page"],
-  ["newitem", "New items", "When an item is added to the New category"]
+  ["newitem", "New items", "When an item is added to the New category"],
+  ["gw", "Giveaways", "When a giveaway is created"]
 ];
 function ld(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function sv(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -147,7 +148,7 @@ function openPanel() {
 async function paint(err) {
   var st = await API.state(), prefs = null;
   if (st === "on") { try { prefs = await API.prefs(); } catch (e) {} }
-  prefs = prefs || { dm: true, group: true, mm: true, vote: true, upd: true, newitem: true };
+  prefs = prefs || { dm: true, group: true, mm: true, vote: true, upd: true, newitem: true, gw: true };
   var msg = { on: "On for this device", off: "Off on this device", blocked: "Blocked in your browser settings", "ios-install": "Needs the Home Screen app on iPhone/iPad", unsupported: "Not supported in this browser" }[st];
   var h = '<div class="pn-box" role="dialog" aria-modal="true"><button class="pn-x" type="button" aria-label="Close">\u2715</button><h3>Notifications</h3>' +
     '<p class="pn-sub">Get a notification when you are away from the site.</p>' +

@@ -63,7 +63,7 @@
 .gv-circ.items:not(.one) .th img{max-width:82%;max-height:82%}
 .gv-circ .more{position:absolute;right:6px;bottom:5px;padding:1px 7px;border-radius:6px;background:#000c;color:#fff;font:700 12px Inter,"Segoe UI",system-ui,sans-serif}
 .gv-circ.robux,.gv-circ.rubies{grid-auto-flow:column;gap:10px;place-content:center}
-.gv-circ.robux svg{width:auto;height:44px;fill:#e9ecf4}.gv-circ.rubies svg{width:auto;height:44px}
+.gv-circ.robux svg{width:auto;height:44px;fill:#fff}.gv-circ.rubies svg{width:auto;height:44px}
 .gv-circ.robux b,.gv-circ.rubies b{font:700 24px Montserrat,sans-serif}
 .gv-circ.other .tx{max-width:90%;font:700 20px/1.25 Montserrat,sans-serif;text-align:center;word-break:break-word;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 
