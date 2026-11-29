@@ -146,7 +146,7 @@ $("#gv-new").onclick=openNew;
 const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
 let WH=null,NT=false,ELIG=null,WT=null,spinning=false,known={};
 const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
-wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><div class="gv-inv" id="w-inv" hidden></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
+wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><div class="gv-wcols"><div class="gv-wlc"><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><div class="gv-inv" id="w-inv" hidden></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div><aside class="gv-chat" aria-label="Chat"><div class="gv-chat-in"><div class="gv-ch-h">Chat</div><div class="gv-ch-m" id="w-chm" role="log" aria-live="polite"></div><p class="gv-ch-e" id="w-che" hidden></p><p class="gv-ch-l" id="w-chl" hidden>Log in to chat.</p><form class="gv-ch-f" id="w-chf" autocomplete="off" hidden><input id="w-chi" maxlength="200" placeholder="Message" aria-label="Message"><button type="submit" id="w-chs">Send</button></form></div></aside></div></div>';
 document.body.appendChild(wm);
 const wb=document.createElement("div");wb.className="gv-wbn";wb.hidden=true;document.body.appendChild(wb);
 wb.onclick=()=>{wb.hidden=true};
@@ -203,12 +203,58 @@ function paintInv(g,E,over,mine){const b=$("#w-inv");if(!b)return;
   +(refs<4?'<button type="button" class="gv-ghost" data-w="invite">Copy my invite link</button>':'<span class="gv-note">All 4 friends joined. That is the maximum.</span>')
   +'<p class="gv-warn">Alts and VPNs are detected, so don\'t try to invite yourself!</p>'}
 async function openWheel(id,auto){const g=G.find(x=>x.id===id);if(!g)return;
- WH={id,E:[],LOG:[]};$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
+ WH={id,E:[],LOG:[]};chStart(id);$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
  try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(isMod()){try{WH.LOG=(await api("rpc/gw_referral_log","POST",{gid:id}))||[]}catch(e){}}if(!ended(g)){await eligible();NT=false;if(UID&&WH.E.some(e=>e.user_id===UID)){try{NT=((await api("giveaway_notify?giveaway_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(UID)+"&select=user_id"))||[]).length>0}catch(e){}}}wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":"Couldn't load: "+e.message}
  if(g.winner_name&&!auto){const i=WH.E.findIndex(e=>e.user_id===g.winner_id);if(i>=0){const SL=slices(WH.E);setRot(360-(SL[i].a+SL[i].w/2))}showWinner(g);wb.hidden=true}
  clearInterval(WT);WT=setInterval(async()=>{if(!WH||spinning||document.hidden||wm.hidden)return;const g2=G.find(x=>x.id===WH.id);if(!g2||g2.drawn_at||ended(g2))return;
   try{WH.E=await loadEntries(WH.id);drawWheel(WH.E);wPaint()}catch(e){}},8000)}
-function closeWheel(){wm.hidden=true;WH=null;clearInterval(WT)}
+function closeWheel(){wm.hidden=true;WH=null;clearInterval(WT);chStop()}
+
+/* ===== chat next to the wheel ===== */
+const CM={id:null,gen:0,last:0,tm:null,act:0,burst:[],mute:0,txt:"",txtAt:0,stop:false};
+const SPAM="Don't spam! Each message is precious, so please make sure you don't abuse the message feature.";
+const chM=()=>$("#w-chm"),clk=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+function chLine(m){const d=document.createElement("div");d.className="gv-cm"+(m.user_id===UID?" me":"");d.dataset.id=m.id;
+ const n=document.createElement("b");n.className="nm"+(m.is_admin?" adm":"");n.textContent=m.username;
+ const x=document.createElement("span");x.className="tx";x.textContent=m.text;
+ const t=document.createElement("time");t.textContent=clk(Date.parse(m.created_at));d.append(n,x,t);
+ if(isMod()){const r=document.createElement("button");r.type="button";r.className="del";r.dataset.cd=m.id;r.setAttribute("aria-label","Delete message");r.textContent="✕";d.append(r)}
+ return d}
+function chNote(txt){const b=chM();if(!b)return;const d=document.createElement("div");d.className="gv-cm sys";d.textContent=txt;b.append(d);b.scrollTop=b.scrollHeight;setTimeout(()=>d.remove(),9000)}
+function chAdd(rows){const b=chM();if(!b||!rows.length)return;const near=b.scrollHeight-b.scrollTop-b.clientHeight<60;
+ rows.forEach(m=>{if(!b.querySelector('[data-id="'+m.id+'"]'))b.append(chLine(m))});
+ const L=b.querySelectorAll(".gv-cm:not(.sys)");for(let i=0;i<L.length-150;i++)L[i].remove();
+ if(near)b.scrollTop=b.scrollHeight}
+const chSetup=e=>/SETUP|Could not find the function|does not exist/i.test(e&&e.message||"");
+async function chPoll(){const gen=CM.gen,id=CM.id;if(!id||!ME)return;
+ try{const r=await api("rpc/gw_chat_list","POST",{gid:id,after_id:CM.last,lim:CM.last?100:60});if(gen!==CM.gen)return;
+  if(r&&r.length){CM.last=Math.max(CM.last,...r.map(x=>+x.id));chAdd(r)}$("#w-che").hidden=true}
+ catch(e){if(gen!==CM.gen)return;const el=$("#w-che");el.hidden=false;el.textContent=chSetup(e)?"Run supabase-setup-55.sql in Supabase first.":e.message;if(chSetup(e))CM.stop=true}}
+/* checks every 3 s while someone is active, slower when nobody touches the window, and never in a hidden tab */
+function chLoop(){clearTimeout(CM.tm);if(!CM.id||CM.stop)return;
+ const idle=Date.now()-CM.act,ms=idle<60000?3000:idle<300000?8000:20000;
+ CM.tm=setTimeout(async()=>{if(!document.hidden&&!wm.hidden)await chPoll();chLoop()},ms)}
+function chStart(id){CM.id=id;CM.gen++;CM.last=0;CM.stop=false;CM.act=Date.now();CM.burst=[];clearTimeout(CM.tm);
+ chM().innerHTML="";$("#w-che").hidden=true;$("#w-chf").hidden=!ME;$("#w-chl").hidden=!!ME;
+ if(ME)chPoll().then(chLoop)}
+function chStop(){CM.id=null;CM.gen++;clearTimeout(CM.tm)}
+$("#w-chf").addEventListener("submit",async e=>{e.preventDefault();
+ const i=$("#w-chi"),btn=$("#w-chs"),v=i.value.replace(/\s+/g," ").trim();if(!v||!CM.id||btn.disabled)return;
+ const n=Date.now();CM.act=n;
+ if(n<CM.mute){chNote(SPAM+" ("+Math.ceil((CM.mute-n)/1000)+"s)");return}
+ CM.burst=CM.burst.filter(t=>n-t<8000);
+ if(CM.burst.length>=5){CM.mute=n+30000;chNote(SPAM);return}
+ if(v.toLowerCase()===CM.txt&&n-CM.txtAt<30000){chNote("Don't repeat the same message.");return}
+ btn.disabled=true;
+ try{const r=await api("rpc/gw_chat_send","POST",{gid:CM.id,msg:v});
+  if(r&&r.error){const k=/(\d+) seconds/.exec(r.error);CM.mute=Date.now()+(k?+k[1]:30)*1000;chNote(r.error)}
+  else{i.value="";CM.burst.push(n);CM.txt=v.toLowerCase();CM.txtAt=n;await chPoll()}}
+ catch(err){chNote(chSetup(err)?"Run supabase-setup-55.sql in Supabase first.":err.message)}
+ setTimeout(()=>{btn.disabled=false},Math.max(0,1000-(Date.now()-n)));i.focus()});
+chM().addEventListener("click",async e=>{const b=e.target.closest("[data-cd]");if(!b)return;
+ try{await api("rpc/gw_chat_delete","POST",{mid:+b.dataset.cd});b.closest(".gv-cm").remove()}catch(err){chNote(err.message)}});
+["pointerdown","keydown"].forEach(ev=>wm.addEventListener(ev,()=>{const was=Date.now()-CM.act;CM.act=Date.now();if(was>60000&&CM.id&&!CM.stop)chPoll()}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CM.id&&!CM.stop)chPoll()});
 wm.addEventListener("click",async e=>{
  if(e.target===wm||e.target.closest(".gv-x")){closeWheel();return}
  const b=e.target.closest("button[data-w]");if(!b||!WH)return;const m=$("#w-msg"),id=WH.id,k=b.dataset.w;m.textContent="";m.classList.remove("ok");b.disabled=true;

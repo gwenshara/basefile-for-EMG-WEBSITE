@@ -16,7 +16,7 @@ function left(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=
  function p(n){return n<10?"0"+n:n}return(d?d+"d ":"")+p(h)+":"+p(m)+":"+p(x)}
 function css(){if(document.getElementById("gwb-css"))return;var s=document.createElement("style");s.id="gwb-css";
  s.textContent=".gwb{max-width:860px;margin:18px auto 0;display:grid;gap:12px}"+
- ".gwb-c{position:relative;display:flex;align-items:center;gap:18px;padding:20px 54px 20px 22px;border-radius:16px;border:1px solid var(--hl,#3a3a42);border-left:5px solid #ff4f8b;background:var(--hb,#1c1c20);color:var(--text,#f1f1f4);font-family:Montserrat,Inter,system-ui,sans-serif}"+
+ ".gwb.top{width:calc(100% - 28px)}.gwb-c{position:relative;display:flex;align-items:center;gap:18px;padding:20px 54px 20px 22px;border-radius:16px;border:1px solid var(--hl,#3a3a42);border-left:5px solid #ff4f8b;background:var(--hb,#1c1c20);color:var(--text,#f1f1f4);font-family:Montserrat,Inter,system-ui,sans-serif}"+
  ".gwb-t{flex:1;min-width:0}.gwb-k{font-weight:800;font-size:13px;color:#ff4f8b}"+
  ".gwb-p{display:flex;align-items:center;gap:10px;margin:4px 0;font-weight:800;font-size:clamp(20px,4.4vw,28px);line-height:1.2;overflow-wrap:anywhere}"+
  ".gwb-p svg{width:auto;height:1em;fill:currentColor;flex:none}.gwb-e{font-weight:600;font-size:14px;color:var(--mute,#a0a0ab);font-variant-numeric:tabular-nums}"+
@@ -24,18 +24,24 @@ function css(){if(document.getElementById("gwb-css"))return;var s=document.creat
  ".gwb-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute,#a0a0ab);font-size:16px;cursor:pointer}.gwb-x:hover{color:var(--text,#f1f1f4);background:rgba(255,255,255,.08)}"+
  "@media(max-width:560px){.gwb-c{flex-direction:column;align-items:stretch;gap:12px;padding:18px 44px 18px 18px}.gwb-go{text-align:center}}";
  document.head.appendChild(s)}
-function init(){
- var host=document.querySelector(".hm");if(!host)return;
+/* the list is remembered for 2 minutes in this tab, so moving between pages doesn't ask the server again */
+function getRows(cb){
+ try{var c=JSON.parse(sessionStorage.getItem("em_gwb_c")||"null");if(c&&Date.now()-c.t<120000){cb(c.rows);return}}catch(e){}
  fetch(C.url+"/rest/v1/giveaways?select=id,kind,items,amount,prize_text,ends_at&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&order=ends_at.asc&limit=3",{headers:{apikey:C.anonKey}})
- .then(function(r){return r.ok?r.json():[]}).then(function(rows){
-  var hid=ld();rows=(Array.isArray(rows)?rows:[]).filter(function(g){return hid.indexOf(g.id)<0});
+ .then(function(r){return r.ok?r.json():[]}).then(function(rows){rows=Array.isArray(rows)?rows:[];try{sessionStorage.setItem("em_gwb_c",JSON.stringify({t:Date.now(),rows:rows}))}catch(e){}cb(rows)}).catch(function(){})}
+function init(){
+ var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
+ if(/^forum-giveaways(\.html)?$/.test(page))return;
+ var home=document.querySelector(".hm"),nav=document.querySelector(".emnav");if(!home&&!nav)return;
+ getRows(function(rows){
+  var now=Date.now(),hid=ld();rows=rows.filter(function(g){return hid.indexOf(g.id)<0&&new Date(g.ends_at).getTime()>now});
   if(!rows.length)return;css();
-  var box=document.createElement("section");box.className="gwb";box.setAttribute("aria-label","Giveaway");
+  var box=document.createElement("section");box.className="gwb"+(home?"":" top");box.setAttribute("aria-label","Giveaway");
   box.innerHTML=rows.map(function(g){return'<div class="gwb-c" data-id="'+esc(g.id)+'"><div class="gwb-t"><div class="gwb-k">Giveaway</div><div class="gwb-p">'+prize(g)+'</div><div class="gwb-e" data-end="'+esc(g.ends_at)+'"></div></div><a class="gwb-go" href="forum-giveaways.html">Join</a><button type="button" class="gwb-x" aria-label="Close">\u2715</button></div>'}).join("");
-  host.insertBefore(box,host.firstChild);
+  if(home)home.insertBefore(box,home.firstChild);else nav.parentNode.insertBefore(box,nav.nextSibling);
   function tick(){var now=Date.now();box.querySelectorAll(".gwb-e").forEach(function(e){var ms=new Date(e.dataset.end).getTime()-now;if(ms<=0){var c=e.closest(".gwb-c");if(c)c.remove()}else e.textContent=left(ms)});if(!box.children.length)clearInterval(t)}
   var t=setInterval(tick,1000);tick();
   box.addEventListener("click",function(e){var b=e.target.closest(".gwb-x");if(!b)return;var c=b.closest(".gwb-c"),a=ld();a.push(c.dataset.id);sv(a);c.remove()})
- }).catch(function(){})}
+ })}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
