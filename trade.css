@@ -18,7 +18,8 @@ h2{margin:0 0 10px;font-size:20px}h3{margin:0 0 8px;font-size:16px}h3 small{colo
 .rs button{display:flex;width:100%;gap:10px;align-items:center;border:0;border-radius:0;text-align:left;background:none}.rs button:hover{background:#7aa7ff22}
 .th{width:44px;height:44px;border-radius:8px;position:relative;overflow:hidden;flex:none;display:grid;place-items:center;font-size:22px;background:var(--c,#444)}
 .th img{max-width:84%;max-height:84%;position:relative}.th img.fxa{position:absolute;inset:0;margin:auto;mix-blend-mode:screen}.th img.fxm{position:absolute;inset:0;margin:auto;mix-blend-mode:multiply}
-.th.g{--c:#1f7a1f}.th.p{--c:#2352b8}.th.t{--c:#7a2fb0}.th.e{--c:#b87614}.th.o{--c:#b84a33}
+/* same colors as the catalog cards */
+.th.g{--c:#5cff5c}.th.p{--c:#3b78f5}.th.t{--c:#bf5bff}.th.e{--c:#ffb02e}.th.o{--c:#ff7a5c}
 .nm{flex:1;min-width:0;display:flex;flex-direction:column}.nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm span{color:var(--mute);font-size:12px}
 .row{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .q{display:flex;align-items:center;gap:6px}.q button{padding:2px 9px}.v{min-width:52px;text-align:right;font-weight:700}

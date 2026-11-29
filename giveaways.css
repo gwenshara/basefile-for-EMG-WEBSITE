@@ -55,7 +55,7 @@
 .gv-circ.items{--c:#7aa7ff}.gv-circ.robux{--c:#5cd68a}.gv-circ.rubies{--c:#ff5d7d}.gv-circ.other{--c:#e0a04a}
 .gv-circ .th{width:100%;height:auto;aspect-ratio:1;border-radius:8px}
 .gv-circ.items.one{padding:0}
-.gv-circ.items.one .th{width:100%;height:100%;border-radius:0;background:transparent}
+.gv-circ.items.one .th{width:100%;height:100%;border-radius:0}
 .gv-circ.items.one .th img{max-width:70%;max-height:80%}
 .gv-circ.items:not(.one){grid-template-columns:repeat(var(--n,2),1fr);gap:6px;padding:10px;align-content:center;place-items:stretch}
 .gv-circ.items.n2{--n:2}.gv-circ.items.n3{--n:3}.gv-circ.items.n4{--n:4}

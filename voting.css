@@ -115,3 +115,13 @@
 .vt-vz{color:var(--mute);font:500 13px Inter,"Segoe UI",system-ui,sans-serif;padding:4px 0}
 .vt-vo>.vt-c{grid-column:1/-1}
 @media(max-width:560px){.vt-vo{grid-template-columns:1fr}}
+
+/* item rows look like the trade ads: colored picture, bold name, value underneath */
+.vt-top{gap:12px;align-items:center}
+.vt-top .th{width:52px;height:52px;border-radius:9px}
+.vt-ti h3{font:700 18px Montserrat,sans-serif}
+.vt-ti .vt-pr,.vt-ti .vt-by{display:block}
+.vt-ti .vt-pr{margin-top:1px;font:600 14px Inter,"Segoe UI",system-ui,sans-serif;color:var(--mute)}
+.vt-ti .vt-by{margin-top:3px;font-size:12px;opacity:.85}
+.vt-selx{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}.vt-selx small{color:var(--mute);font-size:13px}
+.vt-sel .th{border-radius:8px}

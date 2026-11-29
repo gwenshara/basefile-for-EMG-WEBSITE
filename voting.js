@@ -58,7 +58,7 @@ async function loadVo(id){
 function card(p){
  const t=tally(p.id),tot=t.a+t.d,pa=tot?Math.round(t.a/tot*100):0,pd=tot?100-pa:0,can=ADMIN||p.user_id===UID,cm=C[p.id]||[],open=p.status==="open";
  return`<article class="vt-card ${open?"":"closed"}" data-id="${esc(p.id)}">
- <div class="vt-top">${thumb(p.item)}<div class="vt-ti"><h3>${esc(p.item)}</h3><span>by <b>${esc(p.username)}</b> · ${ago(Date.parse(p.created_at))}</span></div><span class="vt-st">${open?"Open":"Closed"}</span></div>
+ <div class="vt-top">${thumb(p.item)}<div class="vt-ti"><h3>${esc(p.item)}</h3><span class="vt-pr">${by(p.item)?esc(by(p.item).p):""}</span><span class="vt-by">by <b>${esc(p.username)}</b> · ${ago(Date.parse(p.created_at))}</span></div><span class="vt-st">${open?"Open":"Closed"}</span></div>
  <div class="vt-chg"><b>${KIND[p.kind]}</b><em>${showVal(p.kind,p.current_val)}</em><span class="ar">➜</span><span class="to">${showVal(p.kind,p.proposed)}</span></div>
  ${p.note?`<p class="vt-note">${esc(p.note)}</p>`:""}
  ${(p.images&&p.images.length)?`<div class="vt-imgs n${p.images.length}">${p.images.map((u,i)=>`<button type="button" class="vt-im" data-im="${i}"><img src="${esc(u)}" alt="Poll picture ${i+1}"></button>`).join("")}</div>`:""}
@@ -98,7 +98,7 @@ function openNew(){if(!ME){alert(EMAuth.configured?"Log in (top left) to create 
  N={item:null,kind:"price",val:"",stars:0,dem:"",imgs:[]};drawNew();drawImgs();$("#n-note").value="";$("#n-msg").textContent="";ov.hidden=false;setTimeout(()=>$("#n-q").focus(),30)}
 const closeNew=()=>{ov.hidden=true};
 function drawNew(){
- $("#n-pick").innerHTML=N.item?`<div class="vt-sel">${thumb(N.item)}<b>${esc(N.item)}</b><button type="button" id="n-ch">Change</button></div>`:`<input id="n-q" autocomplete="off" placeholder="Search an item…"><div class="vt-rs" id="n-rs" hidden></div>`;
+ $("#n-pick").innerHTML=N.item?`<div class="vt-sel">${thumb(N.item)}<span class="vt-selx"><b>${esc(N.item)}</b><small>${by(N.item)?esc(by(N.item).p):""}</small></span><button type="button" id="n-ch">Change</button></div>`:`<input id="n-q" autocomplete="off" placeholder="Search an item…"><div class="vt-rs" id="n-rs" hidden></div>`;
  document.querySelectorAll(".vt-kinds button").forEach(b=>b.classList.toggle("on",b.dataset.k===N.kind));
  const cur=N.item?curOf(N.kind,N.item):null;
  $("#n-cur").innerHTML=N.item?`Current ${KIND[N.kind].toLowerCase()}: <b>${showVal(N.kind,cur)}</b>`:"";
