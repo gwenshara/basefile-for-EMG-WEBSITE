@@ -155,18 +155,22 @@ function build(){
  const avKey=()=>"em_av_"+API.uid(),cached=()=>{try{return localStorage.getItem(avKey())||""}catch(e){return""}};
  const pfp=u=>{const c=cached(),n=u.replace(/[<>&"]/g,"");return '<span class="em-pfp"><img src="'+(c?c.replace(/"/g,""):window.emDefAv(n))+'" alt=""></span>'};
  const paint=()=>{const u=API.user();
-  box.innerHTML='<div class="em-row">'+(u?`<button id="em-me">${pfp(u)} ${u.replace(/[<>&"]/g,"")}${API.isAdmin()?' <i class="em-ad">ADMIN</i>':""} ▾</button><div class="em-menu" hidden><button id="em-vp">View profile</button><button id="em-out">Log out</button></div>`:'<button id="em-in">👤 Log in</button>')+'</div>'};
+  box.innerHTML='<div class="em-row">'+(u?`<button id="em-me">${pfp(u)} ${u.replace(/[<>&"]/g,"")}${API.isAdmin()?' <i class="em-ad">ADMIN</i>':""} ▾</button><div class="em-menu" hidden><button id="em-vp">View profile</button>${API.isAdmin()?'<button id="em-rp">Reset password</button>':""}<button id="em-out">Log out</button></div>`:'<button id="em-in">👤 Log in</button>')+'</div>'};
  let mode="in";
- const form=()=>{modal.innerHTML=`<div class="em-box" role="dialog" aria-modal="true"><div class="em-tabs"><button data-m="in" class="${mode==="in"?"on":""}">Sign in</button><button data-m="up" class="${mode==="up"?"on":""}">Sign up</button></div>
+const rpForm=()=>{modal.innerHTML='<div class="em-box" role="dialog" aria-modal="true"><div class="em-tabs"><button class="on">Reset password</button></div><input id="em-u" placeholder="Username" maxlength="20" autocomplete="off"><input id="em-p" type="text" placeholder="New password" autocomplete="off"><div id="em-e" class="em-err"></div><button id="em-go" class="em-pri">Change</button><button id="em-x" class="em-x" aria-label="Close">\u2715</button></div>';modal.querySelector("#em-u").focus()};
+ const form=()=>{if(mode==="rp")return rpForm();modal.innerHTML=`<div class="em-box" role="dialog" aria-modal="true"><div class="em-tabs"><button data-m="in" class="${mode==="in"?"on":""}">Sign in</button><button data-m="up" class="${mode==="up"?"on":""}">Sign up</button></div>
   <input id="em-u" placeholder="Username" autocomplete="username" maxlength="20"><input id="em-p" type="password" placeholder="Password" autocomplete="${mode==="in"?"current-password":"new-password"}">
-  <div id="em-e" class="em-err"></div><button id="em-go" class="em-pri">${mode==="in"?"Sign in":"Create account"}</button><button id="em-x" class="em-x" aria-label="Close">✕</button></div>`;
+  ${mode==="in"?'<div class="em-note" style="font-size:12.5px;opacity:.75;margin:6px 2px 2px;line-height:1.4">If you can\'t remember your password, ask gwenshara on Discord.</div>':""}<div id="em-e" class="em-err"></div><button id="em-go" class="em-pri">${mode==="in"?"Sign in":"Create account"}</button><button id="em-x" class="em-x" aria-label="Close">✕</button></div>`;
   modal.querySelector("#em-u").focus()};
  const go=async()=>{const u=modal.querySelector("#em-u").value,p=modal.querySelector("#em-p").value,e=modal.querySelector("#em-e"),b=modal.querySelector("#em-go");
-  e.textContent="";b.disabled=true;try{await(mode==="in"?API.signIn(u,p):API.signUp(u,p));location.reload()}catch(x){e.textContent=x.message;b.disabled=false}};
+  e.textContent="";b.disabled=true;
+  if(mode==="rp"){try{const r=await API.rest("rpc/gw_admin_set_password","POST",{uname:u.trim(),newpw:p});if(r&&r.error){e.textContent=r.error;b.disabled=false}else{e.style.color="#3ecf8e";e.textContent="Done.";modal.querySelector("#em-p").value="";b.disabled=false}}catch(x){e.textContent=/Could not find the function/i.test(x.message)?"Run supabase-setup-56.sql first.":x.message;b.disabled=false}return}
+  try{await(mode==="in"?API.signIn(u,p):API.signUp(u,p));location.reload()}catch(x){e.textContent=x.message;b.disabled=false}};
  box.addEventListener("click",e=>{
   if(e.target.closest("#em-in")){mode="in";modal.hidden=false;form()}
   else if(e.target.closest("#em-me")){const m=box.querySelector(".em-menu");m.hidden=!m.hidden}
   else if(e.target.closest("#em-vp")){location.href="profile.html"}
+  else if(e.target.closest("#em-rp")){box.querySelector(".em-menu").hidden=true;mode="rp";modal.hidden=false;form()}
   else if(e.target.closest("#em-out")){API.signOut();location.reload()}});
  modal.addEventListener("click",e=>{const t=e.target;
   if(t===modal||t.closest("#em-x"))modal.hidden=true;
