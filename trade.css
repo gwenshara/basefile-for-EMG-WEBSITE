@@ -62,3 +62,5 @@ ul.nt{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
 .tagsec{border-top:1px solid var(--line,rgba(128,128,128,.3));margin-top:6px;padding-top:8px}.tagsec h4{margin:0 0 2px;font-size:14px;text-align:center}.tagsec h4 small{display:block;font-weight:400;opacity:.7;font-size:12px;margin-top:2px}.tagrow .lim,.lim{display:inline-flex;align-items:center;gap:6px}.lim b{font-size:12px;opacity:.85}
 
 .mm a{color:#7aa7ff;font-weight:800;text-decoration:none}.mm a:hover{text-decoration:underline}
+
+.ad-r time{white-space:nowrap}@media(max-width:560px){.ad-h{gap:8px;flex-wrap:wrap}.ad-h .ad-r{gap:8px;font-size:11px}}

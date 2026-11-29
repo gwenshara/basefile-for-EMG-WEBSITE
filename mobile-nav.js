@@ -42,6 +42,11 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}\
 .em-mn-i b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.1px}\
 .em-mn-c{display:block;width:23px;height:23px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}\
 .em-mn-i.on .em-mn-c{transform:translateY(-1px) scale(1.1)}\
+.em-mn-in.p0 .em-mn-i[data-pg=\"1\"],.em-mn-in.p1 .em-mn-i[data-pg=\"0\"]{display:none}\
+.em-mn-more{position:relative;z-index:1;flex:0 0 46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;margin:0 0 0 2px;padding:0;border:0;border-radius:24px;background:rgba(255,255,255,.07);color:var(--mute,#9a9aa6);font:700 9px/1 Montserrat,Nunito,system-ui,sans-serif;cursor:pointer;-webkit-appearance:none;appearance:none;transition:transform .15s,background .2s}\
+.em-mn-more:active{transform:scale(.92)}\
+:root[data-theme=\"light\"] .em-mn-more{background:rgba(0,0,0,.06)}\
+.em-mn-more svg{width:20px;height:20px;display:block}\
 }\
 @media (max-width:820px) and (prefers-reduced-motion:reduce){.em-mn,.em-mn-hl,.em-mn-c{transition:none!important}}";
 var st=document.createElement("style");st.id="em-mn-css";st.textContent=css;document.head.appendChild(st);
@@ -57,14 +62,22 @@ function init(){
   e.className="em-mn-i"+(it.k===c?" on":"");
   if(it.s){e.type="button";e.setAttribute("aria-haspopup","true");e.setAttribute("aria-expanded","false")}
   else{e.href=it.h;if(it.k===c)e.setAttribute("aria-current","page")}
-  e.setAttribute("aria-label",it.t);e.title=it.t;e.dataset.k=it.k;
+  e.setAttribute("aria-label",it.t);e.title=it.t;e.dataset.k=it.k;e.dataset.pg=ITEMS.indexOf(it)<4?"0":"1";
   e.innerHTML='<i class="em-mn-c" style="--ic:url('+IC[it.k]+')"></i><b>'+it.l+'</b>';
   inn.appendChild(e);els[it.k]=e});
+ var more=document.createElement("button");more.type="button";more.className="em-mn-more";
+ inn.appendChild(more);
+ var pg=0,ci=ITEMS.findIndex(function(x){return x.k===c});if(ci>=4)pg=1;
+ function setPg(p,instant){pg=p;inn.className="em-mn-in p"+p;
+  more.setAttribute("aria-label",p?"Back to the first menu items":"Show more menu items");
+  more.innerHTML=(p?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>')+'<b>'+(p?"Back":"More")+'</b>';
+  if(window.__emMNref)window.__emMNref(instant)}
+ inn.className="em-mn-in p"+pg;
  nav.appendChild(inn);document.body.appendChild(nav);
 
  var shown="",setOpen=false;
  function place(k,instant){
-  var e=els[k];if(!e){hl.classList.remove("on");shown="";return}
+  var e=els[k];if(!e||!e.offsetWidth){hl.classList.remove("on");shown="";return}
   if(instant)hl.classList.add("nt");
   hl.style.width=e.offsetWidth+"px";hl.style.transform="translateX("+e.offsetLeft+"px)";
   hl.classList.add("on");shown=k;
@@ -72,7 +85,8 @@ function init(){
  function active(){return setOpen?"settings":c}
  function refresh(instant){place(active(),instant);
   Object.keys(els).forEach(function(k){els[k].classList.toggle("on",k===active())})}
- refresh(true);
+ window.__emMNref=refresh;setPg(pg,true);
+ more.addEventListener("click",function(){setPg(pg?0:1,false)});
  addEventListener("resize",function(){refresh(true)});
  addEventListener("orientationchange",function(){setTimeout(function(){refresh(true)},200)});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){refresh(true)});
@@ -96,7 +110,7 @@ function init(){
  function watch(){
   var b=document.querySelector(".em-setb");
   if(!b){setTimeout(watch,500);return}
-  function sync(){setOpen=b.getAttribute("aria-expanded")==="true";els.settings.setAttribute("aria-expanded",setOpen?"true":"false");refresh(false)}
+  function sync(){setOpen=b.getAttribute("aria-expanded")==="true";if(setOpen&&pg!==1)setPg(1,true);els.settings.setAttribute("aria-expanded",setOpen?"true":"false");refresh(false)}
   new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:["aria-expanded"]});sync()}
  watch();
 
