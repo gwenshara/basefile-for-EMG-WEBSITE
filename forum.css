@@ -19,3 +19,5 @@
 .fsoon p{margin:0;color:var(--mute);font:500 16px/1.6 Inter,"Segoe UI",system-ui,sans-serif}
 @media(max-width:760px){.fg{grid-template-columns:1fr}.fc{min-height:220px;padding:26px 22px}.fc h2{font-size:26px}}
 .fc-wide{grid-column:1/-1;min-height:220px}
+
+.fc .ico img{width:48px;height:48px;object-fit:contain;display:block}

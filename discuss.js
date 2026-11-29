@@ -595,7 +595,10 @@ tick(true).then(async()=>{const P=new URLSearchParams(location.search),u=P.get("
      if(a&&a[0]){const nm=L=>(L||[]).map(e=>e.n==="@lim"?"Limiteds":e.n==="@r"?e.q+" Robux":e.n==="@m"?e.q+" Gems":e.n.startsWith("@g:")?e.n.slice(3)+" crosstrade":e.n+(e.q>1?" x"+e.q:"")).join(", ");
       if(a[0])adCtx={id:ad.toLowerCase(),uid:r[0].id,ad:a[0]};pre="Hi! About your trade ad. You offer: "+nm(a[0].offering)+". You want: "+nm(a[0].looking)+". "}}catch(e){}}
    open(r[0].id,r[0].username,ch,pre.slice(0,900))}}catch(e){}}});
-setInterval(()=>{if(!document.hidden)tick(false)},4000);
+/* saves bandwidth: full speed (4 s) only while the person is active; slower when idle */
+let lastAct=Date.now(),pc=0;
+["pointerdown","keydown","touchstart","scroll"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{if(document.hidden)return;pc++;const idle=Date.now()-lastAct;if(idle>600000&&pc%15)return;if(idle>120000&&pc%5)return;if(idle>30000&&pc%2)return;tick(false)},4000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick(false)});
 })();
 
