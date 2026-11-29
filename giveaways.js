@@ -63,6 +63,8 @@ function card(g){
   <div class="gv-col"><span class="gv-lab">Giving away</span>${prize(g)}</div>
  </div>
  <div class="gv-time">${over?'<div class="gv-over">This giveaway has ended</div>':`<div class="gv-cd" data-end="${end}">${cd(end-Date.now())}</div>`}<div class="gv-ends">${over?"Ended":"Happens"} ${esc(when(end))}</div></div>
+ ${g.winner_name?`<div class="gv-won">Winner: <b>${esc(g.winner_name)}</b></div>`:""}
+ <div class="gv-open"><button type="button" data-open>${g.winner_name?"See the wheel":over?(isMod()?"Spin the wheel":"See the wheel"):"Enter the giveaway"}</button></div>
  ${isMod()?'<div class="gv-act"><button type="button" data-del>Delete</button></div>':""}
  <div class="gv-msg"></div></article>`}
 function paint(){
@@ -74,6 +76,7 @@ setInterval(()=>{let again=false;document.querySelectorAll(".gv-cd").forEach(e=>
 const note=(el,m)=>{const b=el.closest(".gv-card").querySelector(".gv-msg");b.textContent=m};
 $("#gv-list").addEventListener("click",async e=>{
  const c=e.target.closest(".gv-card");if(!c)return;const id=c.dataset.id,g=G.find(x=>x.id===id),b=e.target.closest("button");if(!b||!g)return;
+ if(b.hasAttribute("data-open")){openWheel(id);return}
  if(b.hasAttribute("data-all")){openAll[id]=!openAll[id];paint();return}
  if(b.hasAttribute("data-del")){if(!confirm("Delete this giveaway?"))return;
   try{const r=await api("giveaways?id=eq."+encodeURIComponent(id),"DELETE",null,{Prefer:"return=representation"});if(!r||!r.length)throw new Error("the server refused it.");G=G.filter(x=>x.id!==id);paint()}
@@ -135,5 +138,80 @@ async function submit(btn){
  catch(e){m.textContent=e.message==="SETUP"?"Run supabase-setup-49.sql in Supabase first.":/row-level security|policy/i.test(e.message)?"The server says you are not allowed (moderators only).":"Couldn't post: "+e.message}
  btn.disabled=false}
 $("#gv-new").onclick=openNew;
+
+/* ===== the wheel ===== */
+const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
+let WH=null,ELIG=null,WT=null,spinning=false,known={};
+const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
+wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>Giveaway wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
+document.body.appendChild(wm);
+const wb=document.createElement("div");wb.className="gv-wbn";wb.hidden=true;document.body.appendChild(wb);
+wb.onclick=()=>{wb.hidden=true};
+const COL=i=>"hsl("+((i*137.5)%360)+",62%,"+(i%2?"46%":"54%")+")";
+function drawWheel(E){const cv=$("#w-cv"),x=cv.getContext("2d"),S=640,R=S/2-6,n=E.length;x.clearRect(0,0,S,S);
+ x.save();x.translate(S/2,S/2);
+ if(!n){x.beginPath();x.arc(0,0,R,0,7);x.fillStyle="#3a3a42";x.fill();x.fillStyle="#bbb";x.font="700 30px Montserrat,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("No entries yet",0,0)}
+ else{const seg=2*Math.PI/n;
+  for(let i=0;i<n;i++){const a0=-Math.PI/2+i*seg;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a0+seg);x.closePath();x.fillStyle=COL(i);x.fill();if(n>1&&n<=300){x.lineWidth=n>120?0.6:2;x.strokeStyle="#0003";x.stroke()}}
+  const fs0=Math.min(28,seg*R*0.6);
+  if(fs0>=8)for(let i=0;i<n;i++){let t=E[i].username;if(t.length>16)t=t.slice(0,15)+"\u2026";x.save();x.rotate(-Math.PI/2+(i+.5)*seg);x.font="700 "+fs0+"px Montserrat,sans-serif";
+   const mw=R-70,w=x.measureText(t).width,k=w>mw?mw/w:1;x.font="700 "+Math.max(7,fs0*k)+"px Montserrat,sans-serif";x.textAlign="right";x.textBaseline="middle";x.lineWidth=4;x.strokeStyle="#0008";x.fillStyle="#fff";x.strokeText(t,R-22,0);x.fillText(t,R-22,0);x.restore()}}
+ x.beginPath();x.arc(0,0,R,0,7);x.lineWidth=8;x.strokeStyle="#ff6fb5";x.stroke();
+ x.beginPath();x.arc(0,0,34,0,7);x.fillStyle="#1c1c20";x.fill();x.lineWidth=5;x.strokeStyle="#ff6fb5";x.stroke();x.restore()}
+const setRot=d=>{$("#w-wr").style.transform="rotate("+d+"deg)"};
+function winLine(g){return"The winner of the giveaway for "+label(g)+" is "+g.winner_name+"!"}
+function showWinner(g){const w=$("#w-win");w.hidden=false;w.innerHTML='<span>\ud83c\udf89</span> The winner of the giveaway for <b>'+esc(label(g))+'</b> is <b class="who">'+esc(g.winner_name)+'</b> !';
+ if(wm.hidden){wb.innerHTML='\ud83c\udf89 '+esc(winLine(g))+' <small>(tap to close)</small>';wb.hidden=false}else wb.hidden=true;clearTimeout(wb._t);wb._t=setTimeout(()=>{wb.hidden=true},15000)}
+function spinTo(g,E,done){
+ let i=E.findIndex(e=>e.user_id===g.winner_id);if(i<0){E.push({user_id:g.winner_id,username:g.winner_name});i=E.length-1;WH.E=E;drawWheel(E)}
+ const n=E.length,seg=360/n,jit=(Math.random()-.5)*seg*.7,target=360*7+(360-((i+.5)*seg+jit)),T=9000,t0=performance.now();spinning=true;
+ const ease=p=>1-Math.pow(1-p,4);
+ const step=t=>{const p=Math.min(1,(t-t0)/T);setRot(target*ease(p));if(p<1)requestAnimationFrame(step);else{spinning=false;done()}};requestAnimationFrame(step)}
+async function loadEntries(id){const r=await api("giveaway_entries?giveaway_id=eq."+encodeURIComponent(id)+"&select=user_id,username,created_at&order=created_at.asc,user_id.asc&limit=1000");return r||[]}
+async function eligible(){if(!UID)return false;if(ELIG!==null)return ELIG;
+ try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified,roblox_id"))[0]||{};ELIG=!!(r.discord_verified||Number(r.roblox_id)>0)}
+ catch(e){try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified"))[0]||{};ELIG=!!r.discord_verified}catch(e2){ELIG=false}}return ELIG}
+function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;const E=WH.E,over=ended(g),mine=E.some(e=>e.user_id===UID);
+ $("#w-prize").innerHTML="Prize: <b>"+esc(label(g))+"</b> \u00b7 hosted by "+esc(g.username);
+ $("#w-st").innerHTML=(g.winner_name?"This giveaway is finished.":over?"The timer is over.":'Time left: <span class="gv-cd" data-end="'+Date.parse(g.ends_at)+'">'+cd(Date.parse(g.ends_at)-Date.now())+'</span>')+" \u00b7 "+E.length+(E.length===1?" person entered":" people entered");
+ let a="";
+ if(!g.drawn_at&&!over){if(!ME)a='<span class="gv-note">Log in to enter.</span>';
+  else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>';
+  else if(ELIG===false)a='<span class="gv-note">To enter you need a verified Discord or a linked Roblox account. Do that on your <a href="profile.html">profile</a>.</span>';
+  else a='<button type="button" class="go" data-w="enter">Enter the giveaway</button>'}
+ if(!g.drawn_at&&over&&isMod())a='<button type="button" class="go" data-w="spin"'+(E.length&&!spinning?"":" disabled")+'>Spin the wheel</button>';
+ else if(!g.drawn_at&&over)a='<span class="gv-note">'+(E.length?"Waiting for a moderator to spin the wheel.":"Nobody entered this giveaway.")+'</span>';
+ if(!g.drawn_at&&!over&&isMod())a+='<span class="gv-note">You can spin the wheel once the timer is over.</span>';
+ $("#w-act").innerHTML=a;
+ $("#w-list").innerHTML=E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+"</span>").join("")+"</div>":""}
+async function openWheel(id,auto){const g=G.find(x=>x.id===id);if(!g)return;
+ WH={id,E:[]};$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
+ try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(!ended(g))await eligible();wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql in Supabase first.":"Couldn't load: "+e.message}
+ if(g.winner_name&&!auto){const i=WH.E.findIndex(e=>e.user_id===g.winner_id);if(i>=0){const seg=360/WH.E.length;setRot(360-((i+.5)*seg))}showWinner(g);wb.hidden=true}
+ clearInterval(WT);WT=setInterval(async()=>{if(!WH||spinning||document.hidden||wm.hidden)return;const g2=G.find(x=>x.id===WH.id);if(!g2||g2.drawn_at||ended(g2))return;
+  try{WH.E=await loadEntries(WH.id);drawWheel(WH.E);wPaint()}catch(e){}},8000)}
+function closeWheel(){wm.hidden=true;WH=null;clearInterval(WT)}
+wm.addEventListener("click",async e=>{
+ if(e.target===wm||e.target.closest(".gv-x")){closeWheel();return}
+ const b=e.target.closest("button[data-w]");if(!b||!WH)return;const m=$("#w-msg"),id=WH.id,k=b.dataset.w;m.textContent="";b.disabled=true;
+ try{
+  if(k==="enter"){await api("rpc/enter_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
+  else if(k==="leave"){await api("rpc/leave_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
+  else if(k==="spin"){if(!confirm("Spin the wheel now? The winner is picked right away and everyone on this page will see it."))return b.disabled=false;
+   await api("rpc/draw_giveaway","POST",{gid:id});
+   const r=(await api("giveaways?id=eq."+encodeURIComponent(id)+"&select=*"))[0];const E=await loadEntries(id);Object.assign(G.find(x=>x.id===id),r);known[id]=true;WH.E=E;drawWheel(E);wPaint();
+   $("#w-act").innerHTML="";spinTo(r,E,()=>{showWinner(r);wPaint();paint()})}}
+ catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql in Supabase first.":err.message;b.disabled=false}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wm.hidden)closeWheel()});
+/* everyone on the page sees a new draw: the wheel opens and spins by itself */
+function seed(){G.forEach(g=>{if(g.drawn_at)known[g.id]=true})}
+async function pollDraws(){if(document.hidden||spinning)return;if(!G.some(g=>ended(g)&&!g.drawn_at))return;
+ try{const r=await api("giveaways?select=id,winner_id,winner_name,drawn_at&drawn_at=not.is.null&order=drawn_at.desc&limit=5");
+  for(const d of r||[]){if(known[d.id])continue;known[d.id]=true;const g=G.find(x=>x.id===d.id);if(!g)continue;Object.assign(g,d);paint();
+   if(!ov.hidden)continue;
+   if(!wm.hidden&&WH&&WH.id!==d.id)continue;
+   await openWheel(d.id,true);if(!WH||WH.id!==d.id)continue;WH.E=await loadEntries(d.id);drawWheel(WH.E);$("#w-act").innerHTML="";const E=WH.E;spinTo(g,E,()=>{showWinner(g);wPaint()});break}}catch(e){}}
+setInterval(pollDraws,5000);
+const _paint=paint;paint=function(){seed();_paint();if(WH)wPaint()};
 load();
 })();
