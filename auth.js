@@ -88,7 +88,7 @@ const D=window.EMData={
   const tok=await API.token();if(!tok||!API.canEdit())throw new Error("Only the admin or a Value Handler can upload.");
   const ct={mp4:"video/mp4",webm:"video/webm",gif:"image/gif"}[(path.split(".").pop()||"").toLowerCase()]||file.type||"application/octet-stream";
   return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST",CFG.url+"/storage/v1/object/showcase/"+path);
-   x.setRequestHeader("apikey",CFG.anonKey);x.setRequestHeader("Authorization","Bearer "+tok);x.setRequestHeader("Content-Type",ct);x.setRequestHeader("x-upsert","true");
+   x.setRequestHeader("apikey",CFG.anonKey);x.setRequestHeader("Authorization","Bearer "+tok);x.setRequestHeader("Content-Type",ct);x.setRequestHeader("x-upsert","true");if(/^img\//.test(path))x.setRequestHeader("cache-control","max-age=31536000");
    x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(Math.round(e.loaded/e.total*100))};
    x.onerror=()=>rej(new Error("Can't reach the server. Check your connection."));
    x.onload=()=>{if(x.status>=200&&x.status<300)return res(D.url(path));let m="Server error "+x.status;try{const j=JSON.parse(x.responseText);m=j.message||j.error||m}catch(e){}
