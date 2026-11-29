@@ -142,7 +142,7 @@ $("#gv-new").onclick=openNew;
 
 /* ===== the wheel ===== */
 const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
-let WH=null,ELIG=null,WT=null,spinning=false,known={};
+let WH=null,NT=false,ELIG=null,WT=null,spinning=false,known={};
 const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
 wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>Giveaway wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
 document.body.appendChild(wm);
@@ -177,17 +177,17 @@ function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;con
  $("#w-st").innerHTML=(g.winner_name?"This giveaway is finished.":over?"The timer is over.":'Time left: <span class="gv-cd" data-end="'+Date.parse(g.ends_at)+'">'+cd(Date.parse(g.ends_at)-Date.now())+'</span>')+" \u00b7 "+E.length+(E.length===1?" person entered":" people entered");
  let a="";
  if(!g.drawn_at&&!over){if(!ME)a='<span class="gv-note">Log in to enter.</span>';
-  else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>';
+  else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="notify" class="gv-ghost'+(NT?' on':'')+'">'+(NT?'\ud83d\udd14 We will notify you \u2713':'\ud83d\udd14 Notify me')+'</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>'+(NT?'':'<span class="gv-note gv-nt">You get a notification when the winner is picked. Notifications must be on in \u2699 Settings.</span>');
   else if(ELIG===false)a='<span class="gv-note">To enter you need a verified Discord or a linked Roblox account. Do that on your <a href="profile.html">profile</a>.</span>';
   else a='<button type="button" class="go" data-w="enter">Enter the giveaway</button>'}
  if(!g.drawn_at&&over&&isMod())a='<button type="button" class="go" data-w="spin"'+(E.length&&!spinning?"":" disabled")+'>Spin the wheel</button>';
  else if(!g.drawn_at&&over)a='<span class="gv-note">'+(E.length?"Waiting for a moderator to spin the wheel.":"Nobody entered this giveaway.")+'</span>';
- if(!g.drawn_at&&!over&&isMod())a+='<span class="gv-note">You can spin the wheel once the timer is over.</span>';
+ if(!g.drawn_at&&!over&&isMod())a+='<button type="button" class="go" data-w="now"'+(spinning?' disabled':'')+'>Start now</button><span class="gv-note">Or wait for the timer. \u201cStart now\u201d ends the timer and spins the wheel right away.</span>';
  $("#w-act").innerHTML=a;
  $("#w-list").innerHTML=E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+"</span>").join("")+"</div>":""}
 async function openWheel(id,auto){const g=G.find(x=>x.id===id);if(!g)return;
  WH={id,E:[]};$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
- try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(!ended(g))await eligible();wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql in Supabase first.":"Couldn't load: "+e.message}
+ try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(!ended(g)){await eligible();NT=false;if(UID&&WH.E.some(e=>e.user_id===UID)){try{NT=((await api("giveaway_notify?giveaway_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(UID)+"&select=user_id"))||[]).length>0}catch(e){}}}wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":"Couldn't load: "+e.message}
  if(g.winner_name&&!auto){const i=WH.E.findIndex(e=>e.user_id===g.winner_id);if(i>=0){const seg=360/WH.E.length;setRot(360-((i+.5)*seg))}showWinner(g);wb.hidden=true}
  clearInterval(WT);WT=setInterval(async()=>{if(!WH||spinning||document.hidden||wm.hidden)return;const g2=G.find(x=>x.id===WH.id);if(!g2||g2.drawn_at||ended(g2))return;
   try{WH.E=await loadEntries(WH.id);drawWheel(WH.E);wPaint()}catch(e){}},8000)}
@@ -197,12 +197,15 @@ wm.addEventListener("click",async e=>{
  const b=e.target.closest("button[data-w]");if(!b||!WH)return;const m=$("#w-msg"),id=WH.id,k=b.dataset.w;m.textContent="";b.disabled=true;
  try{
   if(k==="enter"){await api("rpc/enter_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
-  else if(k==="leave"){await api("rpc/leave_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
-  else if(k==="spin"){if(!confirm("Spin the wheel now? The winner is picked right away and everyone on this page will see it."))return b.disabled=false;
+  else if(k==="leave"){await api("rpc/leave_giveaway","POST",{gid:id});NT=false;WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
+  else if(k==="notify"){const want=!NT;await api("rpc/giveaway_set_notify","POST",{gid:id,want});NT=want;wPaint()}
+  else if(k==="spin"||k==="now"){
+   if(!confirm(k==="now"?"Start the giveaway now? This ends the timer and spins the wheel right away. Everyone on this page will see the winner.":"Spin the wheel now? The winner is picked right away and everyone on this page will see it."))return b.disabled=false;
+   if(k==="now")await api("rpc/start_giveaway_now","POST",{gid:id});
    await api("rpc/draw_giveaway","POST",{gid:id});
    const r=(await api("giveaways?id=eq."+encodeURIComponent(id)+"&select=*"))[0];const E=await loadEntries(id);Object.assign(G.find(x=>x.id===id),r);known[id]=true;WH.E=E;drawWheel(E);wPaint();
    $("#w-act").innerHTML="";spinTo(r,E,()=>{showWinner(r);wPaint();paint()})}}
- catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql in Supabase first.":err.message;b.disabled=false}});
+ catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":err.message;b.disabled=false}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wm.hidden)closeWheel()});
 /* everyone on the page sees a new draw: the wheel opens and spins by itself */
 function seed(){G.forEach(g=>{if(g.drawn_at)known[g.id]=true})}
