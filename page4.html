@@ -484,7 +484,7 @@ button:hover,select:hover{border-color:var(--accent)}
  </div>
  <div class="tc-vd" id="tc-vd" aria-live="polite"></div>
 </div></div>
-<script src="assets-4.js?v=2"></script><script src="catalog-extra.js?v=6"></script>
+<script src="assets-4.js?v=2"></script><script src="catalog-extra.js?v=7"></script>
 <script>
 const TYPES={g:"Gear",p:"Pet",t:"Title",e:"Effect",o:"Death"};
 const RAW=`Beef Wellington Launcher|g|0/C|U
@@ -866,7 +866,7 @@ const imv=n=>{const o=OVR[n]||{};return{is:o.is||100,ix:o.ix||0,iy:o.iy||0}};con
 const isGN=i=>{const o=OVR[i.n];return o&&o.gn!==undefined?o.gn:baseGN(i)};
 const baseExo=i=>EXO.has(i.n)||(cnum(i.n)!=null&&cnum(i.n)<=100);
 const isExo=i=>{const o=OVR[i.n];return o&&o.x!==undefined?o.x:baseExo(i)};
-const NEWSET=new Set(["Carrot Attack", "Coffin", "Jellied", "Spider", "Baublify", "Frostbite", "Gifted", "Avalanche", "Balloon", "Bowl Over", "Bullet Barrage", "Coconut", "Bag O Christmas Tree Seeds", "Usertag", "Angel", "Assassin", "Cryptic", "Finalist", "Glimmering", "Heckler", "Rat", "Blue Electro", "Cyan sparkles", "Angel of Bliss", "Aurora Sphere", "Flushed", "Ghast", "Lightning Cloud", "Requiem", "Silent Assassin Logos", "Sparks", "Triangulum", "Wrathful Eye", "Autumn Mood", "Double Spotlights", "Festive Framework", "Blood Moon", "Cookies", "Euphoria", "Festive Lights Trail", "Freedom Aura", "Gleaming Butterflies", "Lovely Aura", "Power of the Crystals", "Present", "Presents", "Pulsing Heart", "Grim The Devil Kitty"]);
+const NEWSET=new Set(["Carrot Attack", "Coffin", "Jellied", "Spider", "Baublify", "Frostbite", "Gifted", "Avalanche", "Balloon", "Bowl Over", "Bullet Barrage", "Coconut", "Bag O Christmas Tree Seeds", "Usertag", "Angel", "Assassin", "Cryptic", "Finalist", "Glimmering", "Heckler", "Rat", "Blue Electro", "Cyan sparkles", "Angel of Bliss", "Aurora Sphere", "Flushed", "Ghast", "Lightning Cloud", "Requiem", "Silent Assassin Logos", "Sparks", "Triangulum", "Wrathful Eye", "Autumn Mood", "Double Spotlights", "Festive Framework", "Blood Moon", "Cookies", "Euphoria", "Festive Lights Trail", "Freedom Aura", "Gleaming Butterflies", "Lovely Aura", "Power of the Crystals", "Present", "Presents", "Pulsing Heart", "Grim The Devil Kitty", "Pumpkin Pup", "Skeleton Bird", "Heedless Horse", "Ghosty", "Candy Corns", "Toffee Apples", "Halloween Typical Games Logos", "Halloween Throwing Stars", "Eerie"]);
 const lineHas=(n,re)=>((INFO[n]||{}).lines||[]).some(l=>re.test(l));
 const baseNew=i=>NEWSET.has(i.n),baseSS=i=>lineHas(i.n,/star shop/i),baseTS=i=>lineHas(i.n,/token shop/i),baseCS=i=>lineHas(i.n,/coin shop/i);
 const baseSE=i=>{const r=new Set();((INFO[i.n]||{}).lines||[]).forEach(l=>{for(const m of l.matchAll(/Season\s*(\d+)/gi))r.add(+m[1])});return[...r].sort((a,b)=>a-b)};
