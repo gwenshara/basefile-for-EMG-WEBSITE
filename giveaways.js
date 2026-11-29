@@ -22,6 +22,10 @@ async function api(path,method,body,extra){
   throw new Error(/relation .*does not exist|Could not find the table|schema cache/i.test(m)?"SETUP":m)}
  return j}
 const ME=EMAuth.user(),UID=EMAuth.uid();
+/* invite link: remembered on this device until the person joined (or 14 days) */
+let REF=ld("gw_ref",null);
+const saveRef=()=>{try{REF?localStorage.setItem("gw_ref",JSON.stringify(REF)):localStorage.removeItem("gw_ref")}catch(e){}};
+if(REF&&(!REF.code||Date.now()-(REF.ts||0)>14*864e5)){REF=null;saveRef()}
 const isMod=()=>{try{return !!(EMAuth.configured&&EMAuth.user()&&EMAuth.canMod())}catch(e){return false}};
 /* helpers */
 const spc=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,"\u202f");
@@ -142,18 +146,20 @@ $("#gv-new").onclick=openNew;
 const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
 let WH=null,NT=false,ELIG=null,WT=null,spinning=false,known={};
 const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
-wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
+wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><div class="gv-inv" id="w-inv" hidden></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
 document.body.appendChild(wm);
 const wb=document.createElement("div");wb.className="gv-wbn";wb.hidden=true;document.body.appendChild(wb);
 wb.onclick=()=>{wb.hidden=true};
 const PAL=["#d9627f","#e0a04a","#6aa57f","#5b8fc4","#9a78c2","#c97b52","#4fa3a5"],COL=(i,n)=>PAL[(i===n-1&&n>1&&i%PAL.length===0)?3:i%PAL.length];
+/* every friend adds +25% of a normal entry (max 4), so the slice gets wider */
+const wgt=e=>1+.25*Math.min(4,Math.max(0,+e.refs||0));
+function slices(E){const tot=E.reduce((t,e)=>t+wgt(e),0);let a=0;return E.map(e=>{const w=wgt(e)/tot*360,o={a:a,w:w};a+=w;return o})}
 function drawWheel(E){const cv=$("#w-cv"),x=cv.getContext("2d"),S=640,R=S/2-6,n=E.length;x.clearRect(0,0,S,S);
  x.save();x.translate(S/2,S/2);
  if(!n){x.beginPath();x.arc(0,0,R,0,7);x.fillStyle="#3a3a42";x.fill();x.fillStyle="#bbb";x.font="700 30px Montserrat,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("No entries yet",0,0)}
- else{const seg=2*Math.PI/n;
-  for(let i=0;i<n;i++){const a0=-Math.PI/2+i*seg;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a0+seg);x.closePath();x.fillStyle=COL(i,n);x.fill();if(n>1&&n<=300){x.lineWidth=n>120?0.6:2;x.strokeStyle="#0003";x.stroke()}}
-  const fs0=Math.min(28,seg*R*0.6);
-  if(fs0>=8)for(let i=0;i<n;i++){let t=E[i].username;if(t.length>16)t=t.slice(0,15)+"\u2026";x.save();x.rotate(-Math.PI/2+(i+.5)*seg);x.font="700 "+fs0+"px Montserrat,sans-serif";
+ else{const SL=slices(E),rad=Math.PI/180;
+  for(let i=0;i<n;i++){const a0=-Math.PI/2+SL[i].a*rad,seg=SL[i].w*rad;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a0+seg);x.closePath();x.fillStyle=COL(i,n);x.fill();if(n>1&&n<=300){x.lineWidth=n>120?0.6:2;x.strokeStyle="#0003";x.stroke()}}
+  for(let i=0;i<n;i++){const seg=SL[i].w*rad,fs0=Math.min(28,seg*R*0.6);if(fs0<8)continue;let t=E[i].username;if(t.length>16)t=t.slice(0,15)+"\u2026";x.save();x.rotate(-Math.PI/2+SL[i].a*rad+seg/2);x.font="700 "+fs0+"px Montserrat,sans-serif";
    const mw=R-70,w=x.measureText(t).width,k=w>mw?mw/w:1;x.font="700 "+Math.max(7,fs0*k)+"px Montserrat,sans-serif";x.textAlign="right";x.textBaseline="middle";x.lineWidth=4;x.strokeStyle="#0008";x.fillStyle="#fff";x.strokeText(t,R-22,0);x.fillText(t,R-22,0);x.restore()}}
  x.beginPath();x.arc(0,0,R,0,7);x.lineWidth=8;x.strokeStyle="#ff6fb5";x.stroke();
  x.beginPath();x.arc(0,0,34,0,7);x.fillStyle="#1c1c20";x.fill();x.lineWidth=5;x.strokeStyle="#ff6fb5";x.stroke();x.restore()}
@@ -163,10 +169,11 @@ function showWinner(g){const w=$("#w-win");w.hidden=false;w.innerHTML='The winne
  if(wm.hidden){wb.innerHTML=esc(winLine(g))+' <small>(tap to close)</small>';wb.hidden=false}else wb.hidden=true;clearTimeout(wb._t);wb._t=setTimeout(()=>{wb.hidden=true},15000)}
 function spinTo(g,E,done){
  let i=E.findIndex(e=>e.user_id===g.winner_id);if(i<0){E.push({user_id:g.winner_id,username:g.winner_name});i=E.length-1;WH.E=E;drawWheel(E)}
- const n=E.length,seg=360/n,jit=(Math.random()-.5)*seg*.7,target=360*7+(360-((i+.5)*seg+jit)),T=9000,t0=performance.now();spinning=true;
+ const SL=slices(E),jit=(Math.random()-.5)*SL[i].w*.7,target=360*7+(360-(SL[i].a+SL[i].w/2+jit)),T=9000,t0=performance.now();spinning=true;
  const ease=p=>1-Math.pow(1-p,4);
  const step=t=>{const p=Math.min(1,(t-t0)/T);setRot(target*ease(p));if(p<1)requestAnimationFrame(step);else{spinning=false;done()}};requestAnimationFrame(step)}
-async function loadEntries(id){const r=await api("giveaway_entries?giveaway_id=eq."+encodeURIComponent(id)+"&select=user_id,username,created_at&order=created_at.asc,user_id.asc&limit=1000");return r||[]}
+async function loadEntries(id){const q="giveaway_entries?giveaway_id=eq."+encodeURIComponent(id)+"&order=created_at.asc,user_id.asc&limit=1000&select=";
+ try{return(await api(q+"user_id,username,created_at,refs"))||[]}catch(e){return(await api(q+"user_id,username,created_at"))||[]}}
 async function eligible(){if(!UID)return false;if(ELIG!==null)return ELIG;
  try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified,roblox_id"))[0]||{};ELIG=!!(r.discord_verified||Number(r.roblox_id)>0)}
  catch(e){try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified"))[0]||{};ELIG=!!r.discord_verified}catch(e2){ELIG=false}}return ELIG}
@@ -182,19 +189,34 @@ function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;con
  else if(!g.drawn_at&&over)a='<span class="gv-note">'+(E.length?"Waiting for a moderator to spin the wheel.":"Nobody entered this giveaway.")+'</span>';
  if(!g.drawn_at&&!over&&isMod())a+='<button type="button" class="go" data-w="now"'+(spinning?' disabled':'')+'>Start now</button><span class="gv-note">You can also just wait for the timer. Start now ends it early and spins straight away.</span>';
  $("#w-act").innerHTML=a;
- $("#w-list").innerHTML=E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+"</span>").join("")+"</div>":""}
+ $("#w-list").innerHTML=(E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+(+e.refs?' <small>+'+(e.refs*25)+'%</small>':"")+"</span>").join("")+"</div>":"")
+  +(isMod()&&WH.LOG&&WH.LOG.length?'<b class="gv-lg">Invite checks (moderators only)</b><div class="gv-log">'+WH.LOG.map(l=>'<span class="'+(l.status==="ok"?"":"bad")+'">'+esc(l.invitee)+" \u2190 "+esc(l.inviter)+": "+(l.status==="ok"?"counted":"blocked, "+esc(l.reason))+"</span>").join("")+"</div>":"");
+ paintInv(g,E,over,mine)}
+function paintInv(g,E,over,mine){const b=$("#w-inv");if(!b)return;
+ const me=E.find(e=>e.user_id===UID),from=REF&&REF.gid===g.id&&mine&&!over&&!g.drawn_at;
+ if(g.drawn_at||over||!me){b.hidden=true;b.innerHTML="";return}
+ const refs=Math.min(4,+me.refs||0),tot=E.reduce((t,e)=>t+wgt(e),0),p=wgt(me)/tot*100,ch=p<10?p.toFixed(1):String(Math.round(p));
+ b.hidden=false;
+ b.innerHTML=(from?'<p class="gv-note">You joined through <b>'+esc(REF.by)+"</b>'s link. <button type=\"button\" class=\"gv-ghost\" data-w=\"claim\">Count my invite</button></p>":"")
+  +'<div class="gv-invh"><b>Invite friends</b><span class="gv-dots">'+[0,1,2,3].map(i=>'<i class="'+(i<refs?"on":"")+'"></i>').join("")+"</span><span>"+refs+"/4</span></div>"
+  +"<p>Your chance: <b>"+ch+"%</b>"+(refs?" (+"+refs*25+"% from friends)":"")+". Every friend who makes a new account and joins through your link makes your slice bigger.</p>"
+  +(refs<4?'<button type="button" class="gv-ghost" data-w="invite">Copy my invite link</button>':'<span class="gv-note">All 4 friends joined. That is the maximum.</span>')
+  +'<p class="gv-warn">Alts and VPNs are detected, so don\'t try to invite yourself!</p>'}
 async function openWheel(id,auto){const g=G.find(x=>x.id===id);if(!g)return;
- WH={id,E:[]};$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
- try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(!ended(g)){await eligible();NT=false;if(UID&&WH.E.some(e=>e.user_id===UID)){try{NT=((await api("giveaway_notify?giveaway_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(UID)+"&select=user_id"))||[]).length>0}catch(e){}}}wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":"Couldn't load: "+e.message}
- if(g.winner_name&&!auto){const i=WH.E.findIndex(e=>e.user_id===g.winner_id);if(i>=0){const seg=360/WH.E.length;setRot(360-((i+.5)*seg))}showWinner(g);wb.hidden=true}
+ WH={id,E:[],LOG:[]};$("#w-msg").textContent="";$("#w-win").hidden=true;setRot(0);drawWheel([]);wm.hidden=false;wPaint();
+ try{WH.E=await loadEntries(id);if(!WH||WH.id!==id)return;drawWheel(WH.E);if(isMod()){try{WH.LOG=(await api("rpc/gw_referral_log","POST",{gid:id}))||[]}catch(e){}}if(!ended(g)){await eligible();NT=false;if(UID&&WH.E.some(e=>e.user_id===UID)){try{NT=((await api("giveaway_notify?giveaway_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(UID)+"&select=user_id"))||[]).length>0}catch(e){}}}wPaint()}catch(e){$("#w-msg").textContent=e.message==="SETUP"?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":"Couldn't load: "+e.message}
+ if(g.winner_name&&!auto){const i=WH.E.findIndex(e=>e.user_id===g.winner_id);if(i>=0){const SL=slices(WH.E);setRot(360-(SL[i].a+SL[i].w/2))}showWinner(g);wb.hidden=true}
  clearInterval(WT);WT=setInterval(async()=>{if(!WH||spinning||document.hidden||wm.hidden)return;const g2=G.find(x=>x.id===WH.id);if(!g2||g2.drawn_at||ended(g2))return;
   try{WH.E=await loadEntries(WH.id);drawWheel(WH.E);wPaint()}catch(e){}},8000)}
 function closeWheel(){wm.hidden=true;WH=null;clearInterval(WT)}
 wm.addEventListener("click",async e=>{
  if(e.target===wm||e.target.closest(".gv-x")){closeWheel();return}
- const b=e.target.closest("button[data-w]");if(!b||!WH)return;const m=$("#w-msg"),id=WH.id,k=b.dataset.w;m.textContent="";b.disabled=true;
+ const b=e.target.closest("button[data-w]");if(!b||!WH)return;const m=$("#w-msg"),id=WH.id,k=b.dataset.w;m.textContent="";m.classList.remove("ok");b.disabled=true;
  try{
-  if(k==="enter"){await api("rpc/enter_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
+  if(k==="enter"){await api("rpc/enter_giveaway","POST",{gid:id});WH.E=await loadEntries(id);drawWheel(WH.E);wPaint();if(REF&&REF.gid===id)await claim(id)}
+  else if(k==="claim"){await claim(id);b.disabled=false}
+  else if(k==="invite"){const r=await api("rpc/gw_my_invite","POST",{gid:id}),url=new URL("forum-giveaways?ref="+r.code,location.href).href;
+   try{await navigator.clipboard.writeText(url);m.textContent="Link copied. Send it to a friend who doesn't have an account yet.";m.classList.add("ok")}catch(e2){prompt("Copy this link and send it to a friend:",url)}b.disabled=false}
   else if(k==="leave"){await api("rpc/leave_giveaway","POST",{gid:id});NT=false;WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
   else if(k==="notify"){const want=!NT;await api("rpc/giveaway_set_notify","POST",{gid:id,want});NT=want;wPaint()}
   else if(k==="spin"||k==="now"){
@@ -203,8 +225,41 @@ wm.addEventListener("click",async e=>{
    await api("rpc/draw_giveaway","POST",{gid:id});
    const r=(await api("giveaways?id=eq."+encodeURIComponent(id)+"&select=*"))[0];const E=await loadEntries(id);Object.assign(G.find(x=>x.id===id),r);known[id]=true;WH.E=E;drawWheel(E);wPaint();
    $("#w-act").innerHTML="";spinTo(r,E,()=>{showWinner(r);wPaint();paint()})}}
- catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql and supabase-setup-51.sql in Supabase first.":err.message;b.disabled=false}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wm.hidden)closeWheel()});
+ catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql, supabase-setup-51.sql and supabase-setup-53.sql in Supabase first.":err.message;b.disabled=false}});
+async function claim(id){const m=$("#w-msg");
+ try{const r=await api("rpc/gw_claim_invite","POST",{gid:id,p_ref:REF.code});
+  if(r&&r.status==="unknown"){m.textContent=r.msg;return}
+  REF=null;saveRef();paintRef();m.textContent=(r&&r.msg)||"";m.classList.toggle("ok",!!(r&&r.ok));
+  if(WH&&WH.id===id){WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}}
+ catch(e){m.textContent=e.message==="SETUP"||/Could not find the function/i.test(e.message)?"Run supabase-setup-53.sql in Supabase first.":e.message}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wm.hidden)closeWheel();if(e.key==="Escape"&&!im.hidden)im.hidden=true});
+/* little info window: how inviting works */
+const im=document.createElement("div");im.className="gv-ov";im.hidden=true;
+im.innerHTML='<div class="gv-md gv-im" role="dialog" aria-modal="true" aria-label="Invite friends"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>Invite friends, win more</h2>'
+ +'<ol><li>Join a giveaway, then open it and press <b>Copy my invite link</b>.</li>'
+ +'<li>Send the link to a friend who does <b>not have an account yet</b>.</li>'
+ +'<li>Your friend makes a new account, opens the link and joins the giveaway too.</li>'
+ +'<li>Each friend adds <b>+25%</b> of a normal entry to your chance on the wheel. You can bring up to <b>4 friends</b> (0/4 to 4/4), so at most double.</li></ol>'
+ +'<p class="gv-warn">Alts and VPNs are detected, so don\'t try to invite yourself!</p>'
+ +'<p class="gv-note">A friend only counts if the account was made after your link, joined from another network than yours, and is not on a VPN. Your friend also needs a verified Discord or a linked Roblox account to join, like everyone else.</p></div>';
+document.body.appendChild(im);
+im.addEventListener("click",e=>{if(e.target===im||e.target.closest(".gv-x"))im.hidden=true});
+$("#gv-info").onclick=()=>{im.hidden=false};
+/* banner for people who came through an invite link */
+const rb=document.createElement("div");rb.className="gv-ref";rb.hidden=true;$("#gv-list").before(rb);
+function paintRef(){const g=REF&&G.find(x=>x.id===REF.gid);
+ if(!REF||!g||ended(g)||g.drawn_at){rb.hidden=true;return}
+ rb.hidden=false;
+ rb.innerHTML=ME?"<b>"+esc(REF.by)+'</b> invited you to a giveaway. Join it to give them a boost. <button type="button" class="gv-ghost" data-ro>Open it</button>'
+  :"<b>"+esc(REF.by)+"</b> invited you to a giveaway. Create a new account, then open this page again and join it so they get a boost."}
+rb.addEventListener("click",e=>{if(e.target.closest("[data-ro]")&&REF)openWheel(REF.gid)});
+async function initRef(){
+ const q=new URLSearchParams(location.search).get("ref");
+ if(q&&/^[a-z0-9]{6,16}$/i.test(q)){
+  try{const r=await api("rpc/gw_invite_info","POST",{p_code:q});if(r&&r.giveaway_id){REF={code:q,gid:r.giveaway_id,by:r.inviter,ts:Date.now()};saveRef()}}catch(e){}
+  try{history.replaceState(null,"",location.pathname)}catch(e){}}
+ paintRef();
+ const g=REF&&G.find(x=>x.id===REF.gid);if(q&&g&&ME&&!ended(g)&&!g.drawn_at)openWheel(g.id)}
 /* everyone on the page sees a new draw: the wheel opens and spins by itself */
 function seed(){G.forEach(g=>{if(g.drawn_at)known[g.id]=true})}
 async function pollDraws(){if(document.hidden||spinning)return;if(!G.some(g=>ended(g)&&!g.drawn_at))return;
@@ -215,5 +270,5 @@ async function pollDraws(){if(document.hidden||spinning)return;if(!G.some(g=>end
    await openWheel(d.id,true);if(!WH||WH.id!==d.id)continue;WH.E=await loadEntries(d.id);drawWheel(WH.E);$("#w-act").innerHTML="";const E=WH.E;spinTo(g,E,()=>{showWinner(g);wPaint()});break}}catch(e){}}
 setInterval(pollDraws,5000);
 const _paint=paint;paint=function(){seed();_paint();if(WH)wPaint()};
-load();
+load().then(initRef);
 })();

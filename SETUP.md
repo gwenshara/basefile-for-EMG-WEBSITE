@@ -43,3 +43,11 @@ Run `supabase-setup-33.sql` in the SQL Editor (after supabase-setup-24.sql).
 - A giveaway gives away **EMG items** (search + pick one or more), a **Robux** amount, a **Ruby** amount, or **Other** (free text), and has an end date/time with a live countdown.
 - Each giveaway shows two big circles: who hosts it and what is given away. Moderators can delete a giveaway.
 - Upload with the site: `forum.html`, `forum.css`, `forum-giveaways.html`, `giveaways.css`, `giveaways.js`.
+
+### Giveaway invites (supabase-setup-53.sql, run after 51)
+- After joining a giveaway, a person gets an **invite link** (wheel window, "Copy my invite link"). Every NEW account that opens it and joins adds **+25%** of a normal entry to the inviter's chance, up to **4 friends** (double chance at most). The wheel draws bigger slices for them, and the winner is picked on the server with the same weights.
+- A friend only counts when: the account was made after the link, it is not the same IP / linked account as the inviter, no other counted friend came from the same network, and the connection is **not a VPN or proxy**. These checks run in the database.
+- VPN check: the server asks **proxycheck.io** (results kept 7 days). Without a key it allows about 100 new IPs per day. A free key raises that: run `insert into public.gw_settings values ('proxycheck_key','YOUR_KEY') on conflict (key) do update set value = excluded.value;`
+- The check needs the **http** extension. The SQL tries to switch it on. If it can't, open Supabase > Database > Extensions, search "http" and enable it. To turn the VPN check off: `insert into public.gw_settings values ('vpn_check','off') on conflict (key) do update set value = excluded.value;`
+- Moderators see every blocked or counted invite (with the reason) at the bottom of the wheel window.
+- Upload: `giveaways.js`, `giveaways.css`, `forum-giveaways.html`.
