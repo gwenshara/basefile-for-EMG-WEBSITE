@@ -37,3 +37,9 @@ Run `supabase-setup-33.sql` in the SQL Editor (after supabase-setup-24.sql).
 - Banning does not ban the IP, and banned accounts stop counting towards the 3 slots, so that IP can make new accounts again.
 - On a member's profile, staff see an **IP address** box (last seen IP, IP at sign-up, other accounts on the same IP).
 - An account only has a "last seen" IP after it opened the site once while logged in. Accounts that never did show "IP not recorded".
+
+### Giveaways (supabase-setup-49.sql, run after 48)
+- New forum category **Giveaways** (`forum-giveaways.html`). Everyone can see it; only admins and moderators see the **Create a giveaway** button.
+- A giveaway gives away **EMG items** (search + pick one or more), a **Robux** amount, a **Ruby** amount, or **Other** (free text), and has an end date/time with a live countdown.
+- Each giveaway shows two big circles: who hosts it and what is given away. Moderators can delete a giveaway.
+- Upload with the site: `forum.html`, `forum.css`, `forum-giveaways.html`, `giveaways.css`, `giveaways.js`.

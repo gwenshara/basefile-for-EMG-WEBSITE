@@ -1,0 +1,104 @@
+/* Giveaways (forum-giveaways.html). Same look as Value Voting, pink accent. */
+.gv{--gp:#ff6fb5;max-width:1180px;margin:0 auto;padding:26px 16px 70px;display:grid;grid-template-columns:270px 1fr;gap:22px;align-items:start}
+.gv-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+.gv-new{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px 16px;border:0;border-radius:16px;font:800 17px Montserrat,sans-serif;color:#fff;background:var(--gp);box-shadow:0 6px 20px #ff6fb555;cursor:pointer;transition:transform .15s,filter .15s}
+.gv-new[hidden]{display:none}
+.gv-new:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.gv-new svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round}
+.gv-box{background:var(--b3,#26262a);border:1px solid var(--bl,#3a3a42);border-radius:16px;padding:16px}
+.gv-box h3{margin:0 0 10px;font:800 13px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.gv-f{display:flex;flex-direction:column;gap:6px}
+.gv-f button{text-align:left;padding:9px 12px;border-radius:10px;font:700 14px Montserrat,sans-serif;background:transparent;border:1px solid transparent;color:var(--text)}
+.gv-f button:hover{background:#ffffff0a}
+.gv-f button.on{background:#ff6fb526;border-color:var(--gp)}
+.gv-f button i{float:right;font-style:normal;color:var(--mute);font-weight:600}
+.gv-tip{font:500 13px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--mute);margin:0}
+.gv-main{min-width:0}
+.gv-list{display:flex;flex-direction:column;gap:20px}
+.gv-empty{text-align:center;padding:46px 20px;border:2px dashed var(--bl,#3a3a42);border-radius:18px;color:var(--mute);font:500 15px/1.6 Inter,"Segoe UI",system-ui,sans-serif}
+
+/* one giveaway */
+.gv-card{background:var(--b3,#26262a);border:2px solid var(--bl,#3a3a42);border-radius:22px;padding:20px 22px 18px;transition:border-color .15s}
+.gv-card:hover{border-color:#c4538a}
+.gv-card.ended{opacity:.78}
+.gv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.gv-ago{color:var(--mute);font:500 13px Inter,"Segoe UI",system-ui,sans-serif}
+.gv-st{font:800 11px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 10px;border-radius:999px;border:1px solid #5cff5c88;color:#5cff5c}
+.gv-card.ended .gv-st{border-color:#8888;color:#aaa}
+.gv-circles{display:grid;grid-template-columns:1fr 1fr;gap:18px;justify-items:center}
+.gv-col{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;min-width:0}
+.gv-lab{font:800 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.gv-circ{--c:var(--gp);width:min(100%,240px);aspect-ratio:1;border-radius:50%;border:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,#0000002e);display:grid;place-items:center;overflow:hidden;position:relative;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 12%,transparent)}
+.gv-circ.host img{width:100%;height:100%;object-fit:cover;display:block}
+.gv-circ.items{--c:#7aa7ff}
+.gv-circ.robux{--c:#5cd68a}
+.gv-circ.rubies{--c:#ff5d7d}
+.gv-circ.other{--c:#ffb02e}
+.gv-circ .th{width:100%;height:auto;aspect-ratio:1;border-radius:14px}
+.gv-circ.items.one{padding:0}
+.gv-circ.items.one .th{width:100%;height:100%;border-radius:0;background:transparent}
+.gv-circ.items.one .th img{max-width:74%;max-height:74%}
+.gv-circ.items:not(.one){display:grid;grid-template-columns:repeat(2,33%);gap:5%;justify-content:center;align-content:center;place-items:stretch;padding:0}
+.gv-circ.items.n3 .th:nth-child(3){grid-column:1/-1;justify-self:center;width:48%}
+.gv-circ.items:not(.one) .th img{max-width:80%;max-height:80%}
+.gv-circ .more{position:absolute;right:11%;bottom:11%;min-width:34px;text-align:center;padding:3px 9px;border-radius:999px;background:#000d;border:1px solid #fff3;color:#fff;font:800 14px Montserrat,sans-serif}
+.gv-circ.robux,.gv-circ.rubies{align-content:center;gap:6px;padding:0}
+.gv-circ.robux svg{width:42%;fill:#e9ecf4}
+.gv-circ.rubies svg{width:42%}
+.gv-circ.robux b,.gv-circ.rubies b{font:800 clamp(20px,3.4vw,32px) Montserrat,sans-serif;line-height:1.1;text-align:center;word-break:break-all;max-width:80%}
+.gv-circ.robux,.gv-circ.rubies{grid-auto-flow:row;grid-template-rows:auto auto;place-content:center;place-items:center}
+.gv-circ.other{padding:0}
+.gv-circ.other .tx{max-width:74%;font:800 20px/1.25 Montserrat,sans-serif;text-align:center;word-break:break-word;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.gv-name{font:800 18px Montserrat,sans-serif;text-align:center;word-break:break-word;max-width:100%}
+.gv-sub{font:600 13px Inter,"Segoe UI",system-ui,sans-serif;color:var(--mute);text-align:center;margin-top:-6px}
+.gv-seeall{background:none;border:0;color:var(--gp);font:700 13px Montserrat,sans-serif;cursor:pointer;padding:2px 6px}
+.gv-all{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:2px}
+.gv-all span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#0000002e;border:1px solid var(--bl,#3a3a42);font:600 13px Inter,"Segoe UI",system-ui,sans-serif}
+.gv-all .th{width:24px;height:24px;border-radius:50%;font-size:12px}
+
+/* timer */
+.gv-time{margin-top:18px;padding:14px 16px;border-radius:14px;background:#0000002e;text-align:center}
+.gv-cd{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.gv-cd span{min-width:64px;padding:8px 6px;border-radius:12px;background:#ff6fb51f;border:1px solid #ff6fb544}
+.gv-cd b{display:block;font:800 26px/1.1 Montserrat,sans-serif;font-variant-numeric:tabular-nums}
+.gv-cd small{display:block;font:700 10px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-top:2px}
+.gv-ends{margin-top:10px;color:var(--mute);font:500 13px Inter,"Segoe UI",system-ui,sans-serif}
+.gv-over{font:800 22px Montserrat,sans-serif;color:var(--mute)}
+.gv-act{display:flex;justify-content:flex-end;margin-top:12px}
+.gv-act button{font:700 13px Montserrat,sans-serif;padding:8px 14px;border-radius:10px;background:transparent;color:var(--mute)}
+.gv-act button:hover{border-color:#ff6b6b;color:#ff6b6b}
+.gv-msg{font:600 13px Montserrat,sans-serif;color:#ff6b6b;min-height:18px}
+.gv-msg.ok{color:#5cff5c}
+
+/* create window */
+.gv-ov{position:fixed;inset:0;background:#000a;z-index:60;display:grid;place-items:center;padding:14px;overflow:auto}
+.gv-ov[hidden]{display:none}
+.gv-md{width:100%;max-width:560px;background:var(--b3,#26262a);border:2px solid #c4538a;border-radius:20px;padding:22px;position:relative;max-height:94vh;overflow:auto}
+.gv-md h2{margin:0 0 14px;font:800 24px Montserrat,sans-serif;color:#ff6fb5}
+.gv-x{position:absolute;right:14px;top:12px;padding:4px 10px;background:none;border:0;font-size:20px;color:var(--mute)}
+.gv-md label{display:block;margin:16px 0 6px;font:800 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.gv-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gv-kinds button{padding:12px 4px;font:800 14px Montserrat,sans-serif;border-radius:12px}
+.gv-kinds button.on{background:#ff6fb5;border-color:transparent;color:#fff}
+.gv-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.gv-chip{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border:2px solid #ff6fb5;border-radius:12px;background:#0000002e;font:700 13px Montserrat,sans-serif}
+.gv-chip .th{width:30px;height:30px;border-radius:8px;font-size:14px}
+.gv-chip button{padding:0 6px;background:none;border:0;color:var(--mute);font-size:15px}
+.gv-chip button:hover{color:#ff6b6b}
+.gv-rs{margin-top:6px;border:1px solid #ff6fb577;border-radius:10px;max-height:240px;overflow:auto;background:var(--b3,#26262a)}
+.gv-rs[hidden]{display:none}
+.gv-rs button{display:flex;width:100%;gap:10px;align-items:center;border:0;border-radius:0;text-align:left;background:none;padding:7px 10px}
+.gv-rs button:hover{background:#ff6fb522}
+.gv-rs button.on{background:#ff6fb52e}
+.gv-rs .th{width:36px;height:36px;font-size:18px}
+.gv-rs .s{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}.gv-rs small{color:var(--mute)}
+.gv-rs i{font-style:normal;color:var(--gp);font-weight:800}
+.gv-rs .none{padding:10px;color:var(--mute);font:500 14px Inter,"Segoe UI",system-ui,sans-serif}
+.gv-pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gv-pre button{padding:8px 12px;font:700 13px Montserrat,sans-serif;border-radius:10px}
+.gv-hint{margin:8px 0 0;color:var(--mute);font:600 13px Montserrat,sans-serif}
+.gv-fo{display:flex;gap:10px;align-items:center;margin-top:18px}
+.gv-fo .go{padding:14px 24px;font:800 15px Montserrat,sans-serif;border:0;border-radius:12px;background:#ff6fb5;color:#fff}
+.gv-fo .go:disabled{opacity:.55}
+@media(max-width:860px){.gv{grid-template-columns:1fr}.gv-side{position:static}}
+@media(max-width:560px){.gv-card{padding:16px 12px}.gv-circles{gap:16px}.gv-circ{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 12%,transparent)}.gv-cd span{min-width:54px}.gv-cd b{font-size:22px}.gv-kinds{grid-template-columns:1fr 1fr}.gv-name{font-size:15px}}
