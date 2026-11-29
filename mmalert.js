@@ -43,7 +43,7 @@ async function poll(){
  finally{busy=false}}
 function start(){
  if(!window.EMAuth||!EMAuth.configured||!EMAuth.user())return;A=EMAuth;UID=A.uid();if(!UID)return;
- poll();setInterval(poll,POLL);
+ poll();var pk=0;setInterval(function(){var i=window.EMIdle?EMIdle.ms():0;pk++;if(i>600000&&pk%4)return;if(i>120000&&pk%2)return;poll()},POLL);
  document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()})}
 function init(){setTimeout(start,1500)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();

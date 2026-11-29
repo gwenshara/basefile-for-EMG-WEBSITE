@@ -55,7 +55,7 @@ async function baseline(){
  cG=await latest("group_msgs","sender_id=neq."+UID+"&kind=neq.sys")}
 async function who(ids){
  var need=ids.filter(function(i){return i&&!prof[i]});if(!need.length)return;
- try{var r=await A.rest("profiles?select=id,username,avatar&id=in.("+need.slice(0,20).join(",")+")");r.forEach(function(p){prof[p.id]=p});need.forEach(function(i){if(!prof[i])prof[i]={}})}catch(e){need.forEach(function(i){prof[i]={}})}}
+ try{var r=await A.rest("profiles?select=id,username&id=in.("+need.slice(0,20).join(",")+")");if(A.fillAvatars)await A.fillAvatars(r);r.forEach(function(p){prof[p.id]=p});need.forEach(function(i){if(!prof[i])prof[i]={}})}catch(e){need.forEach(function(i){prof[i]={}})}}
 async function names(ids){
  var need=ids.filter(function(i){return i&&!gname[i]});if(!need.length)return;
  try{var r=await A.rest("groups?select=id,name&id=in.("+need.slice(0,20).join(",")+")");r.forEach(function(g){gname[g.id]=g.name})}catch(e){}}
@@ -76,7 +76,7 @@ function myStatus(){A.rest("profiles?id=eq."+encodeURIComponent(UID)+"&select=st
 async function start(){
  if(!window.EMAuth||!EMAuth.configured||!EMAuth.user())return;A=EMAuth;UID=A.uid();if(!UID)return;
  await baseline();myStatus();
- setInterval(poll,POLL);setInterval(function(){if(!document.hidden)myStatus()},60000);
+ var pk=0;setInterval(function(){var i=window.EMIdle?EMIdle.ms():0;pk++;if(i>600000&&pk%6)return;if(i>120000&&pk%3)return;poll()},POLL);setInterval(function(){if(!document.hidden)myStatus()},60000);
  document.addEventListener("visibilitychange",function(){if(!document.hidden){baseline();myStatus()}})}
 function init(){setTimeout(start,1200)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();

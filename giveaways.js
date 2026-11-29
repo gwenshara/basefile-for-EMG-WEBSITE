@@ -39,7 +39,7 @@ async function load(){
  catch(e){$("#gv-list").innerHTML=e.message==="SETUP"?'<div class="gv-empty"><b>The giveaways database is not set up yet.</b><br>Run <code>supabase-setup-49.sql</code> once in the Supabase SQL Editor, then refresh.</div>':'<div class="gv-empty">Couldn\'t load giveaways: '+esc(e.message)+'</div>'}}
 async function loadAv(){
  const ids=[...new Set(G.map(g=>g.user_id))].filter(i=>/^[0-9a-f-]{36}$/i.test(i));if(!ids.length)return;
- try{const r=await api("profiles?select=id,avatar&id=in.("+ids.join(",")+")");(r||[]).forEach(p=>{AV[p.id]=p.avatar||""});paint()}catch(e){}}
+ try{let r;if(window.EMAuth&&EMAuth.fillAvatars&&EMAuth.user()){r=ids.map(id=>({id}));await EMAuth.fillAvatars(r)}else r=await api("profiles?select=id,avatar&id=in.("+ids.join(",")+")");(r||[]).forEach(p=>{AV[p.id]=p.avatar||""});paint()}catch(e){}}
 /* one giveaway */
 function prize(g){
  if(g.kind==="items"){const L=g.items||[];

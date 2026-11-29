@@ -85,7 +85,7 @@ const STRE=/^\[\[st:([a-z]+)(\d+)\]\]$/i,stOf=x=>{if(x.kind&&x.kind!=="text")ret
 const gsum=x=>stOf(x)?"Sticker":wlOf(x)?wlNm(x):x.kind==="image"?(x.text?"Photo: "+x.text:"Photo"):x.kind==="item"?"Item: "+(x.iname||""):x.text;
 const sum=x=>adOf(x)?"Trade ad":stOf(x)?"Sticker":wlOf(x)?wlNm(x):x.kind==="mm"?"Middleman request: "+(x.mm||""):x.kind==="image"?(x.text?"Photo: "+x.text:"Photo"):x.kind==="item"?"Item: "+(x.iname||""):x.text;
 async function loadProfiles(ids){ids=[...new Set(ids)].filter(i=>i&&!prof[i]);if(!ids.length)return;
- try{const r=await EMAuth.rest("profiles?select=id,username,role,avatar&id=in.("+ids.slice(0,60).join(",")+")");r.forEach(p=>prof[p.id]=p);ids.forEach(i=>{if(!prof[i])prof[i]={}})}catch(e){ids.forEach(i=>{prof[i]={}})}}
+ try{const r=await EMAuth.rest("profiles?select=id,username,role&id=in.("+ids.slice(0,60).join(",")+")");if(EMAuth.fillAvatars)await EMAuth.fillAvatars(r);r.forEach(p=>prof[p.id]=p);ids.forEach(i=>{if(!prof[i])prof[i]={}})}catch(e){ids.forEach(i=>{prof[i]={}})}}
 async function hideConv(k){
  const c=CONV.find(x=>x.key===k);if(!c||!c.last)return;
  if(!confirm("Remove the conversation with "+c.name+" from your list?\n\nNothing is deleted. It comes back if they message you again."))return;
@@ -359,8 +359,8 @@ async function openMM(){
    if(!gv||!gt){er.textContent="Fill in both boxes so the middleman knows what the trade is.";return}sendMM(go.dataset.mmgo,gv,gt);return}
   if(e.target.closest("[data-mmback]")){mmBack(o)}});
  let L=[];
- try{try{L=await EMAuth.rest("profiles?select=id,username,avatar,status,last_seen,roles,mm_status&roles=cs.%7Bofficial_middleman%7D&limit=60")}
-  catch(e0){L=await EMAuth.rest("profiles?select=id,username,avatar,status,last_seen,roles&roles=cs.%7Bofficial_middleman%7D&limit=60");L.forEach(x=>x.mm_status=null)}}
+ try{try{L=await EMAuth.rest("profiles?select=id,username,status,last_seen,roles,mm_status&roles=cs.%7Bofficial_middleman%7D&limit=60");if(EMAuth.fillAvatars)await EMAuth.fillAvatars(L)}
+  catch(e0){L=await EMAuth.rest("profiles?select=id,username,status,last_seen,roles&roles=cs.%7Bofficial_middleman%7D&limit=60");if(EMAuth.fillAvatars)await EMAuth.fillAvatars(L);L.forEach(x=>x.mm_status=null)}}
  catch(e){if(ov===o){const g=o.querySelector("#mm-g");if(g)g.innerHTML='<div class="dm-none" style="grid-column:1/-1">'+(setup(e)||/roles/i.test(e.message)?"Run supabase-setup-12.sql and supabase-setup-13.sql in Supabase first.":"Couldn\'t load the middlemen: "+esc(e.message))+"</div>"}return}
  if(ov!==o)return;
  L=L.filter(x=>x.id!==UID&&!(cur&&x.id===cur.id));

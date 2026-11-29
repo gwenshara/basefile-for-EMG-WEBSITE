@@ -2,8 +2,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const q=$("#lg-q"),box=$("#lg"),clr=$("#lg-clr");
 clr.hidden=!(window.EMAuth&&EMAuth.isAdmin());
-let LOG=[],ERR="";
-async function refresh(){try{LOG=await EMLog.load();ERR=""}catch(e){ERR=e.message}draw()}
+let LOG=[],ERR="",LS=null;
+/* checks one tiny row first and only downloads the whole log when something was added or cleared */
+async function refresh(){try{let s=null;if(EMLog.stamp){try{s=await EMLog.stamp()}catch(e){}if(s!==null&&s===LS)return}LOG=await EMLog.load();LS=s;ERR=""}catch(e){ERR=e.message}draw()}
 function draw(){
  if(ERR&&!LOG.length){box.innerHTML='<div class="lg-empty">Couldn\'t load the log: '+esc(ERR)+'</div>';return}
  const f=q.value.trim().toLowerCase();

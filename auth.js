@@ -24,6 +24,8 @@ async function loadProfile(uid,tok){
  const p=await call("/rest/v1/profiles?id=eq."+uid+"&select=username,role,roles",{headers:hdr(tok)});
  if(!p||!p[0])throw new Error("Account profile not found.");return p[0]}
 function fromAuth(j){return{token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:j.user&&j.user.id}}
+/* how long the visitor has been inactive (used to slow the background checks down on tabs nobody is touching) */
+window.EMIdle={t:Date.now(),ms:function(){return Date.now()-this.t}};["mousemove","keydown","touchstart","scroll","click"].forEach(function(e){addEventListener(e,function(){EMIdle.t=Date.now()},{passive:true,capture:true})});
 const API=window.EMAuth={
  configured:ready,
  user:()=>S&&S.u||null,isAdmin:()=>!!(S&&S.role==="admin"),canEdit:()=>!!(S&&(S.role==="admin"||(S.roles||[]).indexOf("value_handler")>-1)),canMod:()=>!!(S&&(S.role==="admin"||(S.roles||[]).indexOf("moderator")>-1)),isValueHandler:()=>!!(S&&(S.roles||[]).indexOf("value_handler")>-1),uid:()=>S&&S.uid||null,
@@ -109,7 +111,7 @@ const D=window.EMData={
     if(!ex.length)await API.rest("site_log","POST",lg.slice().reverse().map(e=>({username:API.user(),item:e.item||"",text:e.text,created_at:new Date(e.t).toISOString()})),{Prefer:"return=minimal"})}
    sv("em_seeded",true)}catch(e){}}
 };
-if(ready){D.sync();setInterval(()=>{if(!document.hidden)D.sync()},20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)D.sync()})}
+if(ready){D.sync();let sk=0;setInterval(()=>{if(document.hidden)return;if(EMIdle.ms()>90000&&(++sk%3))return;D.sync()},20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)D.sync()})}
 
 const cap=u=>(u||"Admin").charAt(0).toUpperCase()+(u||"Admin").slice(1);
 let logQ=Promise.resolve();
@@ -125,10 +127,27 @@ window.EMLog={
   if(!ready)return EMLog.all();
   const r=await call("/rest/v1/site_log?select=created_at,username,item,text&order=created_at.desc,id.desc&limit=1000",{headers:hdr()});
   return r.map(e=>({t:Date.parse(e.created_at),u:cap(e.username),item:e.item,text:e.text}))},
+ async stamp(){if(!ready)return "";const r=await call("/rest/v1/site_log?select=id&order=id.desc&limit=1",{headers:hdr()});return r&&r[0]?String(r[0].id):"0"},
  async clear(){
   try{localStorage.removeItem("em_log")}catch(e){}
   if(ready&&API.isAdmin())await API.rest("site_log?id=gt.0","DELETE")}
 };
+/* Profile pictures are big (about 15 to 30 KB each). Other people's pictures are kept on this device for 12 hours instead of being downloaded again on every page. */
+const AVC={mem:{},db:null,TTL:43200000};
+const avDB=()=>AVC.db||(AVC.db=new Promise(res=>{try{const q=indexedDB.open("em_cache",1);q.onupgradeneeded=()=>{try{q.result.createObjectStore("av")}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);q.onblocked=()=>res(null)}catch(e){res(null)}}));
+const avRead=async ids=>{const out={},now=Date.now();ids.forEach(i=>{const m=AVC.mem[i];if(m&&now-m.t<AVC.TTL)out[i]=m});
+ const need=ids.filter(i=>!out[i]),db=need.length?await avDB():null;
+ if(db)await new Promise(res=>{let n=need.length;const done=()=>{if(--n<=0)res()};try{const st=db.transaction("av","readonly").objectStore("av");need.forEach(i=>{const r=st.get(i);r.onsuccess=()=>{const v=r.result;if(v&&now-v.t<AVC.TTL){out[i]=v;AVC.mem[i]=v}done()};r.onerror=done})}catch(e){res()}});
+ return out};
+const avWrite=async rec=>{Object.assign(AVC.mem,rec);const db=await avDB();if(!db)return;try{const st=db.transaction("av","readwrite").objectStore("av");Object.keys(rec).forEach(i=>st.put(rec[i],i))}catch(e){}};
+/* rows: objects with an id. Sets row.avatar from the cache and downloads only the pictures that are missing or older than 12 hours. */
+API.fillAvatars=async rows=>{
+ const list=(rows||[]).filter(r=>r&&r.id&&/^[0-9a-f-]{36}$/i.test(r.id));if(!list.length)return rows;
+ const ids=[...new Set(list.map(r=>r.id))],got=await avRead(ids),miss=ids.filter(i=>!got[i]);
+ for(let k=0;k<miss.length;k+=25){const ch=miss.slice(k,k+25);
+  try{const r=await API.rest("profiles?select=id,avatar&id=in.("+ch.join(",")+")"),rec={},t=Date.now();(r||[]).forEach(p=>{rec[p.id]={a:p.avatar||"",t}});ch.forEach(i=>{if(!rec[i])rec[i]={a:"",t}});await avWrite(rec);Object.assign(got,rec)}catch(e){}}
+ list.forEach(r=>{const g=got[r.id];if(g)r.avatar=g.a||""});return rows};
+API.dropAvatar=id=>{delete AVC.mem[id];avDB().then(db=>{try{db&&db.transaction("av","readwrite").objectStore("av").delete(id)}catch(e){}})};
 function build(){
  const host=document.querySelector(".emnav");if(!host)return;
  const box=document.createElement("div");box.className="em-auth";host.appendChild(box);
@@ -156,7 +175,7 @@ function build(){
  modal.addEventListener("keydown",e=>{if(e.key==="Enter")go();if(e.key==="Escape")modal.hidden=true});
  document.addEventListener("click",e=>{const m=box.querySelector(".em-menu");if(m&&!e.target.closest(".em-auth"))m.hidden=true});
  paint();
- if(API.user()){API.rest("profiles?id=eq."+encodeURIComponent(API.uid())+"&select=avatar").then(r=>{const a=(r&&r[0]&&r[0].avatar)||"";if(a!==cached()){try{if(a)localStorage.setItem(avKey(),a);else localStorage.removeItem(avKey())}catch(e){}paint()}}).catch(()=>{})}}
+ if(API.user()&&!(()=>{try{return cached()&&Date.now()-(+localStorage.getItem("em_avt_"+API.uid())||0)<21600000}catch(e){return false}})()){API.rest("profiles?id=eq."+encodeURIComponent(API.uid())+"&select=avatar").then(r=>{try{localStorage.setItem("em_avt_"+API.uid(),Date.now())}catch(e){}const a=(r&&r[0]&&r[0].avatar)||"";if(a!==cached()){try{if(a)localStorage.setItem(avKey(),a);else localStorage.removeItem(avKey())}catch(e){}paint()}}).catch(()=>{})}}
 document.addEventListener("DOMContentLoaded",build);
 })();
 if(!window.__emBadges){try{var _b=document.createElement("script");_b.src="badges.js?v=4";document.head.appendChild(_b)}catch(e){}}

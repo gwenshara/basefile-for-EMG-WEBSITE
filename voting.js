@@ -52,7 +52,7 @@ function voBox(id){const L=VO[id];
  const A=L.filter(x=>x.v==="agree"),D=L.filter(x=>x.v!=="agree");
  return`<div class="vt-vo"><div class="vt-vc a"><h4>Agree · ${A.length}</h4>${A.map(voRow).join("")||'<div class="vt-vz">Nobody yet</div>'}</div><div class="vt-vc d"><h4>Disagree · ${D.length}</h4>${D.map(voRow).join("")||'<div class="vt-vz">Nobody yet</div>'}</div></div>`}
 async function loadVo(id){
- try{const r=await api("rpc/poll_voters","POST",{p_poll:id});VO[id]=Array.isArray(r)?r:[]}
+ try{const r=await api("rpc/poll_voters","POST",{p_poll:id}),arr=Array.isArray(r)?r:[];if(window.EMAuth&&EMAuth.fillAvatars&&EMAuth.user()){const need=arr.filter(x=>x.i&&!x.a),tmp=need.map(x=>({id:x.i}));if(tmp.length){await EMAuth.fillAvatars(tmp);tmp.forEach((t,k)=>{if(t.avatar&&t.avatar.length<=100000)need[k].a=t.avatar})}}VO[id]=arr}
  catch(e){VO[id]={err:e.message==="SETUP"||/poll_voters|schema cache|does not exist/i.test(e.message)?"Run supabase-setup-43.sql in Supabase first.":"Couldn't load the voters: "+e.message}}
  if(openVo[id])paint()}
 function card(p){

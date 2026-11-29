@@ -45,12 +45,12 @@ async function load(){
  if(!window.EMAuth||!EMAuth.configured){note.textContent="";grid.innerHTML='<div class="mb-empty">The accounts server isn\'t set up yet, see SETUP.md.</div>';return}
  if(!EMAuth.user()){note.textContent="";grid.innerHTML='<div class="mb-empty">Log in (top left) to see the members.</div>';return}
  try{
-  let p;try{p=await EMAuth.rest("profiles?select=id,username,role,created_at,avatar,nickname&order=created_at.asc&limit=1000")}catch(e){p=await EMAuth.rest("profiles?select=id,username,role,created_at,avatar&order=created_at.asc&limit=1000")}
+  let p;try{p=await EMAuth.rest("profiles?select=id,username,role,created_at,nickname&order=created_at.asc&limit=1000")}catch(e){p=await EMAuth.rest("profiles?select=id,username,role,created_at&order=created_at.asc&limit=1000")}
   let pr={};try{(await EMAuth.rest("profiles?select=id,status,last_seen,roles&limit=1000")).forEach(x=>pr[x.id]=x)}catch(e){}
   M=p.map(r=>({id:r.id,username:r.username,role:r.role,avatar:r.avatar||"",nick:r.nickname||"",t:Date.parse(r.created_at),status:(pr[r.id]||{}).status,last_seen:(pr[r.id]||{}).last_seen,roles:(pr[r.id]||{}).roles||[]}));
   try{ADS=(await EMAuth.rest("ads?select=username,offering,looking,note,created_at&order=created_at.desc&limit=500")).map(r=>({username:r.username,a:r.offering||[],b:r.looking||[],note:r.note||"",t:Date.parse(r.created_at)}))}catch(e){ADS=[]}
   if(EMAuth.isAdmin&&EMAuth.isAdmin()){try{const A=await EMAuth.rest("rpc/staff_accounts","POST",{}),bs=new Set(A.filter(a=>a.banned).map(a=>a.id));M.forEach(m=>{if(bs.has(m.id))m.banned=true})}catch(e){}}
-  draw()}
+  draw();if(EMAuth.fillAvatars)EMAuth.fillAvatars(M).then(draw)}
  catch(e){note.textContent="";grid.innerHTML='<div class="mb-empty">Couldn\'t load the members: '+esc(e.message)+'</div>'}}
 grid.innerHTML='<div class="mb-empty">Loading…</div>';load();
 
