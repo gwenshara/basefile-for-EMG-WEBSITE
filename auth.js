@@ -69,15 +69,15 @@ const D=window.EMData={
  async sync(){
   if(!ready||!D._subs.length)return;
   try{
-   const meta=await call("/rest/v1/site_state?select=key,updated_at",{headers:hdr()});
+   const meta=await call("/rest/v1/site_state?select=key,updated_at",{headers:hdr(),cache:"no-store"});
    const need=meta.filter(m=>D._ver[m.key]!==m.updated_at);
    if(!need.length){await D.seed(meta);return}
-   const rows=await call("/rest/v1/site_state?select=key,value,updated_at&key=in.("+need.map(m=>m.key).join(",")+")",{headers:hdr()});
+   const rows=await call("/rest/v1/site_state?select=key,value,updated_at&key=in.("+need.map(m=>m.key).join(",")+")",{headers:hdr(),cache:"no-store"});
    rows.sort((x,y)=>x.key==="custom"?-1:y.key==="custom"?1:0);
    for(const r of rows){let ok=true;for(const f of D._subs){try{if(f(r.key,r.value)===false)ok=false}catch(e){}}
     if(ok)D._ver[r.key]=r.updated_at}
    sv("em_ver",D._ver);await D.seed(meta)
-  }catch(e){}},
+  }catch(e){if(!D._retry){D._retry=1;setTimeout(function(){D._retry=0;D.sync()},4000)}}},
  async put(key,str){
   const tok=await API.token();if(!tok||!API.canEdit())throw new Error("Only the admin or a Value Handler can save for everyone.");
   const now=new Date().toISOString();
