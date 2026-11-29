@@ -210,12 +210,32 @@ function paintAlt(d){
   o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]"))o.remove()});
   document.body.appendChild(o)}}
 let _mdOpen=false,_mdTab="warn";
+/* password reset link: staff make a one-time link, copy it and send it to the member */
+let PWL=null;
+function paintPw(){
+ const w=$("#pf-pw");if(!w||_mdTab!=="pw")return;
+ const inp='width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--bl,#3a3a42);background:var(--b3,#1c1c20);color:inherit;font:inherit',BT='padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer';
+ const cur=PWL&&PWL.u===P.username?PWL:null;
+ w.innerHTML='<p class="pf-hint" style="margin:0 0 10px">Make a link and send it to '+esc(P.username)+'. It opens a page where they choose a new password. It works once and expires after 24 hours. A new link cancels the old one.</p>'
+  +'<button type="button" id="pf-pwb" class="pri" style="'+BT+'">'+(cur?"Make a new link":"Create reset link")+'</button>'
+  +(cur?'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input id="pf-pwl" readonly value="'+esc(cur.url)+'" style="'+inp+';flex:1;min-width:200px"><button type="button" id="pf-pwc" class="pri" style="'+BT+'">Copy</button></div><p class="pf-hint" style="margin:8px 0 0">Valid until '+esc(new Date(cur.exp).toLocaleString())+'. You can\u2019t see it again after you leave this page.</p>':"")
+  +'<p id="pf-pws" class="pf-hint" style="margin:8px 0 0"></p>';
+ const st=$("#pf-pws");
+ $("#pf-pwb").onclick=async()=>{
+  if(!confirm("Make a password reset link for "+P.username+"? An older link will stop working."))return;
+  st.style.color="";st.textContent="Working\u2026";
+  try{const r=await EMAuth.rest("rpc/create_reset_link","POST",{target:P.username});
+   PWL={u:P.username,url:new URL("reset-password.html",location.href).href+"?t="+r.token,exp:r.expires_at};paintPw()}
+  catch(e){st.style.color="#ff6b6b";st.textContent=/does not exist|schema cache|Could not find/i.test(e.message)?"Run supabase-setup-56.sql in Supabase first.":e.message}};
+ const cp=$("#pf-pwc");if(cp)cp.onclick=async()=>{const i=$("#pf-pwl");
+  try{await navigator.clipboard.writeText(i.value)}catch(e){i.select();document.execCommand("copy")}
+  st.style.color="#3bb26b";st.textContent="Copied. Send it to "+P.username+"."}}
 function paintMod(){
  if(mine||!P||!EMAuth.canMod||!EMAuth.canMod())return;
  if(P.role==="admin"||((P.roles||[]).includes("moderator")&&!ADMIN))return;
  let w=$("#pf-md");if(!w){w=document.createElement("div");w.id="pf-md";w.className="pf-box";w.style.borderColor="#e5484d";$("#pf-bio").closest(".pf-box").insertAdjacentElement("afterend",w)}
  const opts=[["avatar","Profile picture"],["banner","Banner"],["nickname","Nickname"],["bio","About me"],["username","Username (they must pick a new one)"]];
- const tabs=[["warn","Warn / reset"],["ban","Ban"]].concat(ADMIN?[["del","Delete account"]]:[]);
+ const tabs=[["warn","Warn / reset"],["ban","Ban"],["pw","Password link"]].concat(ADMIN?[["del","Delete account"]]:[]);
  if(!tabs.some(t=>t[0]===_mdTab))_mdTab="warn";
  const TB='padding:7px 14px;border-radius:10px;font-weight:700;cursor:pointer',inp='width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--bl,#3a3a42);background:var(--b3,#1c1c20);color:inherit;font:inherit';
  w.innerHTML='<h4>Moderation</h4><button type="button" id="pf-mdb" class="pri" style="padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer;background:#e5484d;border-color:#e5484d;color:#fff">'+(_mdOpen?"Close moderation":"Open moderation")+'</button>'
@@ -227,6 +247,7 @@ function paintMod(){
   +'<label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;margin-top:10px;cursor:pointer"><input type="checkbox" id="pf-mdw" checked>Send them a warning</label>'
   +'<div class="pf-row" style="margin-top:12px"><button type="button" id="pf-mdgo" class="pri" style="padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer">Send / reset now</button></div></div>'
   +'<div id="pf-bn" style="display:'+(_mdTab==="ban"?"block":"none")+'"></div>'
+  +'<div id="pf-pw" style="display:'+(_mdTab==="pw"?"block":"none")+'"></div>'
   +'<div id="pf-bdel" style="display:'+(_mdTab==="del"?"block":"none")+'"></div></div>';
  $("#pf-mdb").onclick=()=>{_mdOpen=!_mdOpen;paintMod()};
  w.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{_mdTab=b.dataset.mt;paintMod()});
@@ -241,7 +262,7 @@ function paintMod(){
    if(typeof nu==="string"&&nu){location.href="profile.html?u="+encodeURIComponent(nu);return}
    if(what.includes("avatar"))P.avatar=null;if(what.includes("banner"))P.banner=null;if(what.includes("nickname"))P.nickname=null;if(what.includes("bio"))P.bio=null;
    paint();paintMod()}};
- paintBan()}
+ paintBan();paintPw()}
 document.addEventListener("click",()=>{const m=$("#pf-stp");if(m)m.hidden=true});
 
 async function paintReviews(){const b=$("#pf-revb");if(!b)return;
