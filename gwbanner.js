@@ -27,19 +27,23 @@ function css(){if(document.getElementById("gwb-css"))return;var s=document.creat
 /* the list is remembered for 2 minutes in this tab, so moving between pages doesn't ask the server again */
 function getRows(cb){
  try{var c=JSON.parse(sessionStorage.getItem("em_gwb_c")||"null");if(c&&Date.now()-c.t<120000){cb(c.rows);return}}catch(e){}
- fetch(C.url+"/rest/v1/giveaways?select=id,kind,items,amount,prize_text,ends_at&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&order=ends_at.asc&limit=3",{headers:{apikey:C.anonKey}})
+ fetch(C.url+"/rest/v1/giveaways?select=id,kind,items,amount,prize_text,ends_at,paused_at,min_entries,entries_n&drawn_at=is.null&order=ends_at.desc&limit=30",{headers:{apikey:C.anonKey}})
+ .then(function(r){return r.ok?r:fetch(C.url+"/rest/v1/giveaways?select=id,kind,items,amount,prize_text,ends_at&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&order=ends_at.asc&limit=3",{headers:{apikey:C.anonKey}})})
  .then(function(r){return r.ok?r.json():[]}).then(function(rows){rows=Array.isArray(rows)?rows:[];try{sessionStorage.setItem("em_gwb_c",JSON.stringify({t:Date.now(),rows:rows}))}catch(e){}cb(rows)}).catch(function(){})}
 function init(){
  var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
  if(/^forum-giveaways(\.html)?$/.test(page))return;
  var home=document.querySelector(".hm"),nav=document.querySelector(".emnav");if(!home&&!nav)return;
  getRows(function(rows){
-  var now=Date.now(),hid=ld();rows=rows.filter(function(g){return hid.indexOf(g.id)<0&&new Date(g.ends_at).getTime()>now});
+  var now=Date.now(),hid=ld();
+  /* running, paused (timer frozen) or waiting for members (timer over, fewer joined than the minimum) */
+  rows=rows.filter(function(g){if(hid.indexOf(g.id)>=0)return false;g.mode=g.paused_at?"p":new Date(g.ends_at).getTime()>now?"r":((+g.min_entries||0)>(+g.entries_n||0)?"w":"");return !!g.mode})
+   .sort(function(a,b){return new Date(a.ends_at)-new Date(b.ends_at)}).slice(0,3);
   if(!rows.length)return;css();
   var box=document.createElement("section");box.className="gwb"+(home?"":" top");box.setAttribute("aria-label","Giveaway");
-  box.innerHTML=rows.map(function(g){return'<div class="gwb-c" data-id="'+esc(g.id)+'"><div class="gwb-t"><div class="gwb-k">Giveaway</div><div class="gwb-p">'+prize(g)+'</div><div class="gwb-e" data-end="'+esc(g.ends_at)+'"></div></div><a class="gwb-go" href="forum-giveaways.html">Join</a><button type="button" class="gwb-x" aria-label="Close">\u2715</button></div>'}).join("");
+  box.innerHTML=rows.map(function(g){return'<div class="gwb-c" data-id="'+esc(g.id)+'"><div class="gwb-t"><div class="gwb-k">Giveaway</div><div class="gwb-p">'+prize(g)+'</div><div class="gwb-e" '+(g.mode==="r"?'data-end="'+esc(g.ends_at)+'"':"")+'>'+(g.mode==="p"?"Paused":g.mode==="w"?"Waiting for members "+(+g.entries_n||0)+"/"+g.min_entries:"")+'</div></div><a class="gwb-go" href="forum-giveaways.html">Join</a><button type="button" class="gwb-x" aria-label="Close">\u2715</button></div>'}).join("");
   if(home)home.insertBefore(box,home.firstChild);else nav.parentNode.insertBefore(box,nav.nextSibling);
-  function tick(){var now=Date.now();box.querySelectorAll(".gwb-e").forEach(function(e){var ms=new Date(e.dataset.end).getTime()-now;if(ms<=0){var c=e.closest(".gwb-c");if(c)c.remove()}else e.textContent=left(ms)});if(!box.children.length)clearInterval(t)}
+  function tick(){var now=Date.now();box.querySelectorAll(".gwb-e[data-end]").forEach(function(e){var ms=new Date(e.dataset.end).getTime()-now;if(ms<=0){var c=e.closest(".gwb-c");if(c)c.remove()}else e.textContent=left(ms)});if(!box.children.length)clearInterval(t)}
   var t=setInterval(tick,1000);tick();
   box.addEventListener("click",function(e){var b=e.target.closest(".gwb-x");if(!b)return;var c=b.closest(".gwb-c"),a=ld();a.push(c.dataset.id);sv(a);c.remove()})
  })}

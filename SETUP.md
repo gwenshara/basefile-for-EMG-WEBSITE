@@ -51,3 +51,16 @@ Run `supabase-setup-33.sql` in the SQL Editor (after supabase-setup-24.sql).
 - The check needs the **http** extension. The SQL tries to switch it on. If it can't, open Supabase > Database > Extensions, search "http" and enable it. To turn the VPN check off: `insert into public.gw_settings values ('vpn_check','off') on conflict (key) do update set value = excluded.value;`
 - Moderators see every blocked or counted invite (with the reason) at the bottom of the wheel window.
 - Upload: `giveaways.js`, `giveaways.css`, `forum-giveaways.html`.
+
+## Password reset links (supabase-setup-56.sql)
+Run `supabase-setup-56.sql` in the SQL Editor, then upload `reset-password.html`, `profile.js` and `profile.html`.
+- Admin or moderator: open a member's profile > Moderation > **Password link** > Create reset link > Copy, then send it to them (Discord, for example).
+- The member opens it, chooses a new password and is logged out everywhere. A link works once and expires after 24 hours; a new link cancels the old one.
+- Moderators can't make links for admins or other moderators. The same SQL also powers the admin "Reset password" window in the name menu.
+
+## Giveaway timer controls + minimum members (supabase-setup-57.sql)
+Run `supabase-setup-57.sql` in the SQL Editor (after 56), then upload `giveaways.js`, `giveaways.css`, `forum-giveaways.html`, `gwbanner.js` and `index.html`.
+- Moderators and admins get a **Timer and members** box in the wheel window: Pause / Resume timer, Add time (+10 min, +1 hour, +6 hours, +1 day or your own minutes) and **Minimum members**.
+- Pausing freezes the time left. Resuming continues from there. Add time also works while paused.
+- Minimum members can be set when creating a giveaway (0 = no minimum) and changed any time. If the timer ends with fewer people than the minimum, the giveaway **waits**: people can still join. As soon as enough joined, the wheel can be spun. Lower the minimum or add time to change that.
+- Start now only works when enough members joined. The home banner shows "Paused" or "Waiting for members" for these giveaways.

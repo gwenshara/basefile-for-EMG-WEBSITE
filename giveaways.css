@@ -165,3 +165,13 @@
 .gv-ch-f input{flex:1;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--b1,#1c1c20);color:var(--text);font:500 14px Inter,"Segoe UI",system-ui,sans-serif}
 .gv-ch-f button{padding:10px 16px;border:0;border-radius:9px;background:var(--gp);color:#fff;font:700 13px Montserrat,sans-serif;cursor:pointer}.gv-ch-f button:disabled{opacity:.55;cursor:default}
 @media(max-width:860px){.gv-wcols{grid-template-columns:1fr}.gv-chat{min-height:0;height:360px}}
+
+/* timer + member controls (moderators) */
+.gv-md input[type=number],.gv-ctl input{padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--b1,#1c1c20);color:var(--text);font:500 14px Inter,"Segoe UI",system-ui,sans-serif;width:110px;box-sizing:border-box}
+.gv-ctl{margin-top:14px;padding:12px;border:1px solid var(--bd);border-radius:10px}
+.gv-ctl b{display:block;font:600 13px Inter,"Segoe UI",system-ui,sans-serif;color:var(--text);margin-bottom:8px}
+.gv-ctl .r{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px}
+.gv-ctl .r>span{font:400 13px Inter,"Segoe UI",system-ui,sans-serif;color:var(--mute);min-width:104px}
+.gv-ctl .gv-ghost,.gv-ctl .go{padding:7px 11px}
+.gv-ctl input#w-addm{width:74px}
+.gv-ctl .gv-note{margin:8px 0 0}

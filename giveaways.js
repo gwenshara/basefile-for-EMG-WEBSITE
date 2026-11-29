@@ -36,7 +36,14 @@ const pad=n=>String(n).padStart(2,"0");
 const RBX='<svg viewBox="0 0 96 104.4" aria-hidden="true"><path fill-rule="evenodd" d="M50.10 104.31 46.30 104.35 44.50 104.13 41.90 103.52 39.30 102.53 37.20 101.42 11.20 86.33 8.50 84.63 7.00 83.43 5.07 81.50 3.67 79.70 2.38 77.60 1.37 75.40 0.67 73.30 0.17 70.90 -0.04 68.60 -0.02 35.10 0.38 32.20 1.06 29.70 2.16 27.10 3.57 24.70 4.78 23.10 6.50 21.28 7.90 20.07 9.60 18.87 37.50 2.77 39.90 1.58 42.50 0.68 45.00 0.17 47.30 -0.04 49.30 -0.00 52.10 0.37 54.70 1.08 57.10 2.07 85.30 18.27 87.20 19.47 88.70 20.65 90.42 22.30 92.12 24.40 93.43 26.50 94.43 28.60 95.23 31.00 95.73 33.40 95.94 35.70 95.91 69.30 95.53 72.10 94.82 74.70 93.82 77.10 92.43 79.50 90.81 81.60 89.35 83.10 87.80 84.42 85.70 85.83 57.60 102.04 55.90 102.84 54.00 103.52 52.00 104.02ZM48.73 96.20 50.30 96.02 51.90 95.64 53.30 95.13 54.90 94.32 81.50 78.93 82.70 78.11 83.70 77.26 84.63 76.30 85.64 75.00 86.52 73.50 87.23 71.80 87.73 69.90 87.93 68.30 87.95 36.80 87.83 35.00 87.54 33.50 87.02 31.90 86.43 30.60 85.72 29.40 84.73 28.10 83.40 26.75 82.30 25.88 54.20 9.58 52.60 8.88 51.30 8.48 49.70 8.17 47.90 8.06 46.20 8.17 44.20 8.59 42.80 9.07 41.00 9.97 14.20 25.48 13.20 26.18 11.92 27.30 11.08 28.20 10.18 29.40 9.27 31.00 8.66 32.50 8.18 34.30 7.97 35.90 7.95 67.50 8.06 69.20 8.27 70.40 8.77 72.10 9.38 73.50 10.27 75.00 11.18 76.20 12.40 77.44 13.50 78.33 14.90 79.23 41.90 94.80 43.60 95.51 45.10 95.92 47.20 96.20ZM48.40 87.00 46.60 86.93 45.40 86.72 44.10 86.32 43.00 85.84 20.60 72.94 19.70 72.23 18.67 71.20 17.96 70.30 17.17 69.00 16.68 67.90 16.27 66.60 16.07 65.60 15.95 64.20 15.97 39.30 16.18 37.80 16.57 36.40 17.17 35.00 17.89 33.80 18.58 32.90 19.50 31.94 21.30 30.58 42.70 18.28 44.00 17.68 45.30 17.28 46.40 17.07 47.90 16.96 49.50 17.07 50.60 17.28 51.90 17.68 53.60 18.47 73.80 30.07 75.40 31.07 76.50 31.99 77.44 33.00 78.23 34.10 78.74 35.00 79.23 36.10 79.64 37.40 79.83 38.40 79.95 39.90 79.93 64.70 79.72 66.20 79.33 67.60 78.83 68.80 78.14 70.00 77.22 71.20 76.60 71.85 75.60 72.72 74.70 73.34 53.50 85.52 52.30 86.12 50.90 86.61 49.40 86.92ZM59.93 64.10 59.90 40.14 36.00 40.14 35.97 64.10Z"/></svg>';
 const GEM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#ff5d7d"/><path d="M6 3 8 9H2zM18 3l-2 6h6z" fill="#ff93a8"/><path d="M6 3h12l-2 6H8z" fill="#ff7a95"/><path d="M2 9h20L12 21z" fill="#d92b52"/><path d="M8 9l4 12 4-12z" fill="#b81e42"/></svg>';
 let G=[],AV={},filt="run",openAll={};
-const ended=g=>Date.parse(g.ends_at)<=Date.now();
+/* states: running, paused (timer frozen), waiting (timer over but fewer members than the minimum) and ended (ready to spin, or finished) */
+const need=g=>Math.max(0,(+g.min_entries||0)-(+g.entries_n||0));
+const paused=g=>!!g.paused_at&&!g.drawn_at;
+const timerOver=g=>!paused(g)&&Date.parse(g.ends_at)<=Date.now();
+const waiting=g=>!g.drawn_at&&timerOver(g)&&need(g)>0;
+const ended=g=>!!g.drawn_at||(timerOver(g)&&need(g)===0);
+const leftMs=g=>paused(g)?Date.parse(g.ends_at)-Date.parse(g.paused_at):Date.parse(g.ends_at)-Date.now();
+const minTxt=g=>(+g.min_entries>0)?"At least "+g.min_entries+" members needed, "+(+g.entries_n||0)+" joined":"";
 /* load */
 async function load(){
  try{G=(await api("giveaways?select=*&order=ends_at.desc&limit=200"))||[];paint();syncMod();loadAv()}
@@ -58,7 +65,7 @@ function prize(g){
 const cd=ms=>{const s=Math.max(0,Math.floor(ms/1e3)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
  return[[d,"days"],[h,"hours"],[m,"min"],[x,"sec"]].map(([v,l])=>`<span><b>${pad(v)}</b><small>${l}</small></span>`).join("")};
 function card(g){
- const end=Date.parse(g.ends_at),over=end<=Date.now(),av=AV[g.user_id],P=prize(g);
+ const end=Date.parse(g.ends_at),over=ended(g),pz=paused(g),wt=waiting(g),av=AV[g.user_id],P=prize(g);
  const src=av&&/^(data:image\/|https:)/.test(av)?av:dAv(g.username);
  const btn=g.winner_name?"Open the wheel":over?(isMod()?"Spin the wheel":"Open the wheel"):"Join";
  return`<article class="gv-card ${over?"ended":""}" data-id="${esc(g.id)}">
@@ -66,7 +73,7 @@ function card(g){
  <div class="gv-info">
   <h3 class="gv-title">${esc(P.name)}</h3>${P.sub?`<p class="gv-sub">${esc(P.sub)}</p>`:""}${P.extra}
   <div class="gv-host"><img src="${esc(src)}" alt=""><span>from <b>${esc(g.username)}</b>, posted ${ago(Date.parse(g.created_at))}</span></div>
-  <div class="gv-time">${g.winner_name?`<div class="gv-won">Won by <b>${esc(g.winner_name)}</b></div>`:over?'<div class="gv-over">The timer is up</div>':`<div class="gv-cd" data-end="${end}">${cd(end-Date.now())}</div>`}<div class="gv-ends">${over?"Ended":"Ends"} ${esc(when(end))}</div></div>
+  <div class="gv-time">${g.winner_name?`<div class="gv-won">Won by <b>${esc(g.winner_name)}</b></div>`:over?'<div class="gv-over">The timer is up</div>':wt?'<div class="gv-over">Waiting for members: '+(+g.entries_n||0)+' of '+g.min_entries+'</div>':pz?`<div class="gv-cd gv-cdp">${cd(leftMs(g))}</div>`:`<div class="gv-cd" data-end="${end}">${cd(end-Date.now())}</div>`}<div class="gv-ends">${pz?"Timer paused":wt?"The timer ran out. The wheel opens when enough people joined.":(over?"Ended ":"Ends ")+esc(when(end))}</div>${!g.drawn_at&&!wt&&+g.min_entries>0?'<div class="gv-ends">'+esc(minTxt(g))+'</div>':""}</div>
  </div>
  <div class="gv-go"><button type="button" data-open class="gv-btn">${btn}</button>${isMod()?'<button type="button" data-del class="gv-del">Delete</button>':""}</div>
  <div class="gv-msg"></div></article>`}
@@ -75,7 +82,7 @@ function paint(){
  $("#f-run i").textContent=run.length;$("#f-end i").textContent=end.length;$("#f-all i").textContent=G.length;
  const L=filt==="run"?run.slice().sort((a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at)):filt==="end"?end:run.slice().sort((a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at)).concat(end);
  $("#gv-list").innerHTML=L.length?L.map(card).join(""):'<div class="gv-empty">'+(G.length?(filt==="run"?"Nothing is running right now. Check back soon.":"Nothing here yet."):"Nothing here yet."+(isMod()?" Hit <b>Create a giveaway</b> to start the first one.":" The mods will post one soon."))+'</div>'}
-setInterval(()=>{let again=false;document.querySelectorAll(".gv-cd").forEach(e=>{const ms=+e.dataset.end-Date.now();if(ms<=0)again=true;else e.innerHTML=cd(ms)});if(again)paint()},1000);
+setInterval(()=>{let again=false;document.querySelectorAll(".gv-cd[data-end]").forEach(e=>{const ms=+e.dataset.end-Date.now();if(ms<=0)again=true;else e.innerHTML=cd(ms)});if(again)paint()},1000);
 const note=(el,m)=>{const b=el.closest(".gv-card").querySelector(".gv-msg");b.textContent=m};
 $("#gv-list").addEventListener("click",async e=>{
  const c=e.target.closest(".gv-card");if(!c)return;const id=c.dataset.id,g=G.find(x=>x.id===id),b=e.target.closest("button");if(!b||!g)return;
@@ -98,7 +105,7 @@ function hint(){const v=$("#g-when").value,t=v?new Date(v).getTime():NaN,h=$("#g
  const ms=t-Date.now();h.textContent=ms<=0?"That time is in the past.":"Happens in "+cd(ms).replace(/<b>(\d+)<\/b><small>(\w+)<\/small>/g,"$1 $2").replace(/<\/span><span>/g," · ").replace(/<\/?span>/g,"")}
 function openNew(){if(!isMod()){alert("Only moderators can create giveaways.");return}
  N={kind:"items",items:[],amount:"",text:""};drawKinds();drawPrize();
- $("#g-when").value=localIn(new Date(Date.now()+864e5));$("#g-when").min=localIn(new Date());hint();$("#g-msg").textContent="";$("#g-go").disabled=false;ov.hidden=false}
+ $("#g-when").value=localIn(new Date(Date.now()+864e5));$("#g-when").min=localIn(new Date());hint();$("#g-msg").textContent="";$("#g-min").value="0";$("#g-go").disabled=false;ov.hidden=false}
 const closeNew=()=>{ov.hidden=true};
 function drawKinds(){document.querySelectorAll("#g-kinds button").forEach(b=>b.classList.toggle("on",b.dataset.k===N.kind))}
 function drawPrize(){const w=$("#g-prize");
@@ -133,12 +140,13 @@ async function submit(btn){
  else{const a=parseInt(N.amount,10);if(!a||a<1){m.textContent="Enter an amount of "+(N.kind==="robux"?"Robux":"Rubies")+".";return}body.amount=a}
  const v=$("#g-when").value,t=v?new Date(v).getTime():NaN;
  if(isNaN(t)){m.textContent="Pick the date and time of the giveaway.";return}
+ const mn=parseInt($("#g-min").value,10)||0;if(mn<0||mn>10000){m.textContent="The minimum must be between 0 and 10000.";return}body.min_entries=mn;
  if(t<=Date.now()){m.textContent="The time must be in the future.";return}
  body.ends_at=new Date(t).toISOString();
  btn.disabled=true;m.textContent="Posting…";
  try{const r=await api("giveaways","POST",body,{Prefer:"return=representation"});
   G.unshift(r[0]);closeNew();filt="run";document.querySelectorAll(".gv-f [data-f]").forEach(x=>x.classList.toggle("on",x.dataset.f==="run"));paint();loadAv();window.scrollTo({top:0,behavior:"smooth"})}
- catch(e){m.textContent=e.message==="SETUP"?"Run supabase-setup-49.sql in Supabase first.":/row-level security|policy/i.test(e.message)?"The server says you are not allowed (moderators only).":"Couldn't post: "+e.message}
+ catch(e){m.textContent=/min_entries/.test(e.message)?"Run supabase-setup-57.sql in Supabase first.":e.message==="SETUP"?"Run supabase-setup-49.sql in Supabase first.":/row-level security|policy/i.test(e.message)?"The server says you are not allowed (moderators only).":"Couldn't post: "+e.message}
  btn.disabled=false}
 $("#gv-new").onclick=openNew;
 
@@ -146,7 +154,7 @@ $("#gv-new").onclick=openNew;
 const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
 let WH=null,NT=false,ELIG=null,WT=null,spinning=false,known={};
 const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
-wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><div class="gv-wcols"><div class="gv-wlc"><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><div class="gv-inv" id="w-inv" hidden></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div><aside class="gv-chat" aria-label="Chat"><div class="gv-chat-in"><div class="gv-ch-h">Chat</div><div class="gv-ch-m" id="w-chm" role="log" aria-live="polite"></div><p class="gv-ch-e" id="w-che" hidden></p><p class="gv-ch-l" id="w-chl" hidden>Log in to chat.</p><form class="gv-ch-f" id="w-chf" autocomplete="off" hidden><input id="w-chi" maxlength="200" placeholder="Message" aria-label="Message"><button type="submit" id="w-chs">Send</button></form></div></aside></div></div>';
+wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><div class="gv-wcols"><div class="gv-wlc"><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><div class="gv-ctl" id="w-ctl" hidden></div><div class="gv-inv" id="w-inv" hidden></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div><aside class="gv-chat" aria-label="Chat"><div class="gv-chat-in"><div class="gv-ch-h">Chat</div><div class="gv-ch-m" id="w-chm" role="log" aria-live="polite"></div><p class="gv-ch-e" id="w-che" hidden></p><p class="gv-ch-l" id="w-chl" hidden>Log in to chat.</p><form class="gv-ch-f" id="w-chf" autocomplete="off" hidden><input id="w-chi" maxlength="200" placeholder="Message" aria-label="Message"><button type="submit" id="w-chs">Send</button></form></div></aside></div></div>';
 document.body.appendChild(wm);
 const wb=document.createElement("div");wb.className="gv-wbn";wb.hidden=true;document.body.appendChild(wb);
 wb.onclick=()=>{wb.hidden=true};
@@ -172,14 +180,15 @@ function spinTo(g,E,done){
  const SL=slices(E),jit=(Math.random()-.5)*SL[i].w*.7,target=360*7+(360-(SL[i].a+SL[i].w/2+jit)),T=9000,t0=performance.now();spinning=true;
  const ease=p=>1-Math.pow(1-p,4);
  const step=t=>{const p=Math.min(1,(t-t0)/T);setRot(target*ease(p));if(p<1)requestAnimationFrame(step);else{spinning=false;done()}};requestAnimationFrame(step)}
-async function loadEntries(id){const q="giveaway_entries?giveaway_id=eq."+encodeURIComponent(id)+"&order=created_at.asc,user_id.asc&limit=1000&select=";
+async function loadEntries(id){const E=await loadEntries0(id);const gg=G.find(x=>x.id===id);if(gg&&E.length<1000)gg.entries_n=E.length;return E}
+async function loadEntries0(id){const q="giveaway_entries?giveaway_id=eq."+encodeURIComponent(id)+"&order=created_at.asc,user_id.asc&limit=1000&select=";
  try{return(await api(q+"user_id,username,created_at,refs"))||[]}catch(e){return(await api(q+"user_id,username,created_at"))||[]}}
 async function eligible(){if(!UID)return false;if(ELIG!==null)return ELIG;
  try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified,roblox_id"))[0]||{};ELIG=!!(r.discord_verified||Number(r.roblox_id)>0)}
  catch(e){try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified"))[0]||{};ELIG=!!r.discord_verified}catch(e2){ELIG=false}}return ELIG}
 function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;const E=WH.E,over=ended(g),mine=E.some(e=>e.user_id===UID);
  $("#w-prize").innerHTML="Up for grabs: <b>"+esc(label(g))+"</b> \u00b7 from "+esc(g.username);
- $("#w-st").innerHTML=(g.winner_name?"This giveaway is finished.":over?"The timer is over.":'Time left: <span class="gv-cd" data-end="'+Date.parse(g.ends_at)+'">'+cd(Date.parse(g.ends_at)-Date.now())+'</span>')+" \u00b7 "+E.length+(E.length===1?" person entered":" people entered");
+ $("#w-st").innerHTML=(g.winner_name?"This giveaway is finished.":over?"The timer is over.":waiting(g)?"Waiting for members: "+(+g.entries_n||0)+" of "+g.min_entries+" joined.":paused(g)?'Timer paused \u00b7 <span class="gv-cd gv-cdp">'+cd(leftMs(g))+'</span> left':'Time left: <span class="gv-cd" data-end="'+Date.parse(g.ends_at)+'">'+cd(Date.parse(g.ends_at)-Date.now())+'</span>')+" \u00b7 "+E.length+(E.length===1?" person entered":" people entered")+(!g.drawn_at&&!waiting(g)&&+g.min_entries>0?" \u00b7 at least "+g.min_entries+" needed":"");
  let a="";
  if(!g.drawn_at&&!over){if(!ME)a='<span class="gv-note">Log in to enter.</span>';
   else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="notify" class="gv-ghost'+(NT?' on':'')+'">'+(NT?'Notification on \u2713':'Notify me')+'</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>'+(NT?'':'<span class="gv-note gv-nt">We will send you a notification when the winner is picked. Your notifications need to be on in Settings.</span>');
@@ -187,11 +196,31 @@ function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;con
   else a='<button type="button" class="go" data-w="enter">Join the giveaway</button>'}
  if(!g.drawn_at&&over&&isMod())a='<button type="button" class="go" data-w="spin"'+(E.length&&!spinning?"":" disabled")+'>Spin the wheel</button>';
  else if(!g.drawn_at&&over)a='<span class="gv-note">'+(E.length?"Waiting for a moderator to spin the wheel.":"Nobody entered this giveaway.")+'</span>';
- if(!g.drawn_at&&!over&&isMod())a+='<button type="button" class="go" data-w="now"'+(spinning?' disabled':'')+'>Start now</button><span class="gv-note">You can also just wait for the timer. Start now ends it early and spins straight away.</span>';
- $("#w-act").innerHTML=a;
+  $("#w-act").innerHTML=a;ctlPaint(g);
  $("#w-list").innerHTML=(E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+(+e.refs?' <small>+'+(e.refs*25)+'%</small>':"")+"</span>").join("")+"</div>":"")
   +(isMod()&&WH.LOG&&WH.LOG.length?'<b class="gv-lg">Invite checks (moderators only)</b><div class="gv-log">'+WH.LOG.map(l=>'<span class="'+(l.status==="ok"?"":"bad")+'">'+esc(l.invitee)+" \u2190 "+esc(l.inviter)+": "+(l.status==="ok"?"counted":"blocked, "+esc(l.reason))+"</span>").join("")+"</div>":"");
  paintInv(g,E,over,mine)}
+/* moderator controls: pause / resume, add time, minimum members, start now. Rebuilt only when the giveaway changes, so typing isn't lost */
+function ctlPaint(g){const c=$("#w-ctl");if(!c||!WH)return;
+ if(!isMod()||g.drawn_at){c.hidden=true;c.innerHTML="";WH.ck="";return}
+ const over=ended(g),pz=paused(g),key=[g.ends_at,g.paused_at,g.min_entries,timerOver(g)?1:0,over?1:0].join("|");
+ if(WH.ck!==key){WH.ck=key;c.hidden=false;
+  c.innerHTML='<b>Timer and members (moderators)</b>'
+   +'<div class="r">'+(pz?'<button type="button" class="go" data-w="resume">Resume timer</button>':(!timerOver(g)?'<button type="button" class="gv-ghost" data-w="pause">Pause timer</button>':""))
+   +(!over?'<button type="button" class="gv-ghost" data-w="now">Start now</button>':"")+'</div>'
+   +'<div class="r"><span>Add time</span>'+[["+10 min",600],["+1 hour",3600],["+6 hours",21600],["+1 day",86400]].map(x=>'<button type="button" class="gv-ghost" data-w="add" data-s="'+x[1]+'">'+x[0]+'</button>').join("")
+   +'<input type="number" id="w-addm" min="1" max="43200" placeholder="min" aria-label="Minutes to add"><button type="button" class="gv-ghost" data-w="addc">Add</button></div>'
+   +'<div class="r"><span>Minimum members</span><input type="number" id="w-min" min="0" max="10000" value="'+(+g.min_entries||0)+'" aria-label="Minimum members"><button type="button" class="gv-ghost" data-w="setmin">Save</button></div>'
+   +'<p class="gv-note" id="w-ctn"></p>'}
+ const nb=c.querySelector('[data-w="now"]');if(nb)nb.disabled=spinning||need(g)>0;
+ const nt=$("#w-ctn");if(nt)nt.textContent=waiting(g)?"Waiting for "+need(g)+" more "+(need(g)===1?"member":"members")+". Lower the minimum or add time.":pz?"The timer is paused.":over?"":need(g)>0?"Start now needs "+need(g)+" more "+(need(g)===1?"member":"members")+".":"Start now ends the timer early and spins straight away."}
+async function refreshG(id){const r=(await api("giveaways?id=eq."+encodeURIComponent(id)+"&select=*"))[0],g=G.find(x=>x.id===id);if(r&&g)Object.assign(g,r);paint()}
+/* every 20 s: pick up pauses, added time, new minimums and new entries of giveaways that are not finished (tiny request) */
+async function pollState(){if(document.hidden||spinning)return;const ids=G.filter(g=>!g.drawn_at&&!ended(g)).map(g=>g.id).slice(0,40);if(!ids.length)return;
+ try{const r=await api("giveaways?select=id,ends_at,paused_at,min_entries,entries_n&id=in.("+ids.join(",")+")");let ch=false;
+  for(const d of r||[]){const g=G.find(x=>x.id===d.id);if(!g)continue;if(g.ends_at!==d.ends_at||g.paused_at!==d.paused_at||g.min_entries!==d.min_entries||g.entries_n!==d.entries_n){Object.assign(g,d);ch=true}}
+  if(ch)paint()}catch(e){}}
+setInterval(pollState,20000);
 function paintInv(g,E,over,mine){const b=$("#w-inv");if(!b)return;
  const me=E.find(e=>e.user_id===UID),from=REF&&REF.gid===g.id&&mine&&!over&&!g.drawn_at;
  if(g.drawn_at||over||!me){b.hidden=true;b.innerHTML="";return}
@@ -264,6 +293,12 @@ wm.addEventListener("click",async e=>{
   else if(k==="invite"){const r=await api("rpc/gw_my_invite","POST",{gid:id}),url=new URL("forum-giveaways?ref="+r.code,location.href).href;
    try{await navigator.clipboard.writeText(url);m.textContent="Link copied. Send it to a friend who doesn't have an account yet.";m.classList.add("ok")}catch(e2){prompt("Copy this link and send it to a friend:",url)}b.disabled=false}
   else if(k==="leave"){await api("rpc/leave_giveaway","POST",{gid:id});NT=false;WH.E=await loadEntries(id);drawWheel(WH.E);wPaint()}
+  else if(k==="pause"||k==="resume"){await api("rpc/gw_"+k,"POST",{gid:id});await refreshG(id);b.disabled=false}
+  else if(k==="add"||k==="addc"){const secs=k==="add"?+b.dataset.s:Math.round((+$("#w-addm").value||0)*60);
+   if(!secs||secs<60||secs>2592000){b.disabled=false;m.textContent="Enter between 1 minute and 30 days.";return}
+   await api("rpc/gw_add_time","POST",{gid:id,secs});await refreshG(id);b.disabled=false;m.textContent="Time added.";m.classList.add("ok")}
+  else if(k==="setmin"){const n=parseInt($("#w-min").value,10);if(isNaN(n)||n<0||n>10000){b.disabled=false;m.textContent="The minimum must be between 0 and 10000.";return}
+   await api("rpc/gw_set_min","POST",{gid:id,n});await refreshG(id);b.disabled=false;m.textContent="Saved.";m.classList.add("ok")}
   else if(k==="notify"){const want=!NT;await api("rpc/giveaway_set_notify","POST",{gid:id,want});NT=want;wPaint()}
   else if(k==="spin"||k==="now"){
    if(!confirm(k==="now"?"Start the giveaway now? This ends the timer and spins the wheel right away. Everyone on this page will see the winner.":"Spin the wheel now? The winner is picked right away and everyone on this page will see it."))return b.disabled=false;
@@ -271,7 +306,7 @@ wm.addEventListener("click",async e=>{
    await api("rpc/draw_giveaway","POST",{gid:id});
    const r=(await api("giveaways?id=eq."+encodeURIComponent(id)+"&select=*"))[0];const E=await loadEntries(id);Object.assign(G.find(x=>x.id===id),r);known[id]=true;WH.E=E;drawWheel(E);wPaint();
    $("#w-act").innerHTML="";spinTo(r,E,()=>{showWinner(r);wPaint();paint()})}}
- catch(err){m.textContent=err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql, supabase-setup-51.sql and supabase-setup-53.sql in Supabase first.":err.message;b.disabled=false}});
+ catch(err){m.textContent=/gw_(pause|resume|add_time|set_min|closed)|min_entries|entries_n|paused_at/.test(err.message)?"Run supabase-setup-57.sql in Supabase first.":err.message==="SETUP"||/Could not find the function/i.test(err.message)?"Run supabase-setup-50.sql, supabase-setup-51.sql and supabase-setup-53.sql in Supabase first.":err.message;b.disabled=false}});
 async function claim(id){const m=$("#w-msg");
  try{const r=await api("rpc/gw_claim_invite","POST",{gid:id,p_ref:REF.code});
   if(r&&r.status==="unknown"){m.textContent=r.msg;return}
