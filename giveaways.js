@@ -45,34 +45,32 @@ function prize(g){
  if(g.kind==="items"){const L=g.items||[];
   const circ=L.length===1?`<div class="gv-circ items one">${thumb(L[0])}</div>`:`<div class="gv-circ items n${Math.min(L.length,4)}">${L.slice(0,4).map(thumb).join("")}${L.length>4?`<span class="more">+${L.length-4}</span>`:""}</div>`;
   const name=L.length<=2?L.join(" + "):L.slice(0,2).join(", ")+" +"+(L.length-2)+" more";
-  return circ+`<b class="gv-name">${esc(name)}</b><span class="gv-sub">${L.length} EMG item${L.length===1?"":"s"}</span>`+
-   (L.length>2?`<button class="gv-seeall" type="button" data-all>${openAll[g.id]?"Hide list":"See all items"}</button>`:"")+
-   (L.length>2&&openAll[g.id]?`<div class="gv-all">${L.map(n=>`<span>${thumb(n)}${esc(n)}</span>`).join("")}</div>`:"")}
- if(g.kind==="robux")return`<div class="gv-circ robux">${RBX}<b>${spc(g.amount)}</b></div><b class="gv-name">${spc(g.amount)} Robux</b>`;
- if(g.kind==="rubies")return`<div class="gv-circ rubies">${GEM}<b>${spc(g.amount)}</b></div><b class="gv-name">${spc(g.amount)} Rubies</b>`;
- const t=g.prize_text||"",fs=t.length<=18?26:t.length<=45?20:16;
- return`<div class="gv-circ other"><span class="tx" style="font-size:${fs}px">${esc(t)}</span></div><b class="gv-name">Special prize</b>`}
+  return{c:circ,name:name,sub:L.length+(L.length===1?" item":" items")+" from the wiki",
+   extra:(L.length>2?`<button class="gv-seeall" type="button" data-all>${openAll[g.id]?"Hide the list":"See every item"}</button>`:"")+(L.length>2&&openAll[g.id]?`<div class="gv-all">${L.map(n=>`<span>${thumb(n)}${esc(n)}</span>`).join("")}</div>`:"")}}
+ if(g.kind==="robux")return{c:`<div class="gv-circ robux">${RBX}<b>${spc(g.amount)}</b></div>`,name:spc(g.amount)+" Robux",sub:"",extra:""};
+ if(g.kind==="rubies")return{c:`<div class="gv-circ rubies">${GEM}<b>${spc(g.amount)}</b></div>`,name:spc(g.amount)+" Rubies",sub:"",extra:""};
+ const t=g.prize_text||"",fs=t.length<=18?24:t.length<=45?19:15;
+ return{c:`<div class="gv-circ other"><span class="tx" style="font-size:${fs}px">${esc(t)}</span></div>`,name:t.length>40?"A special prize":t,sub:t.length>40?"":"a special prize",extra:""}}
 const cd=ms=>{const s=Math.max(0,Math.floor(ms/1e3)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
  return[[d,"days"],[h,"hours"],[m,"min"],[x,"sec"]].map(([v,l])=>`<span><b>${pad(v)}</b><small>${l}</small></span>`).join("")};
 function card(g){
- const end=Date.parse(g.ends_at),over=end<=Date.now(),av=AV[g.user_id];
+ const end=Date.parse(g.ends_at),over=end<=Date.now(),av=AV[g.user_id],P=prize(g);
  const src=av&&/^(data:image\/|https:)/.test(av)?av:dAv(g.username);
+ const btn=g.winner_name?"Open the wheel":over?(isMod()?"Spin the wheel":"Open the wheel"):"Join";
  return`<article class="gv-card ${over?"ended":""}" data-id="${esc(g.id)}">
- <div class="gv-top"><span class="gv-ago">Posted ${ago(Date.parse(g.created_at))}</span><span class="gv-st">${over?"Ended":"Running"}</span></div>
- <div class="gv-circles">
-  <div class="gv-col"><span class="gv-lab">Hosted by</span><div class="gv-circ host"><img src="${esc(src)}" alt=""></div><b class="gv-name">${esc(g.username)}</b></div>
-  <div class="gv-col"><span class="gv-lab">Giving away</span>${prize(g)}</div>
+ <div class="gv-pz">${P.c}</div>
+ <div class="gv-info">
+  <h3 class="gv-title">${esc(P.name)}</h3>${P.sub?`<p class="gv-sub">${esc(P.sub)}</p>`:""}${P.extra}
+  <div class="gv-host"><img src="${esc(src)}" alt=""><span>from <b>${esc(g.username)}</b>, posted ${ago(Date.parse(g.created_at))}</span></div>
+  <div class="gv-time">${g.winner_name?`<div class="gv-won">Won by <b>${esc(g.winner_name)}</b></div>`:over?'<div class="gv-over">The timer is up</div>':`<div class="gv-cd" data-end="${end}">${cd(end-Date.now())}</div>`}<div class="gv-ends">${over?"Ended":"Ends"} ${esc(when(end))}</div></div>
  </div>
- <div class="gv-time">${over?'<div class="gv-over">This giveaway has ended</div>':`<div class="gv-cd" data-end="${end}">${cd(end-Date.now())}</div>`}<div class="gv-ends">${over?"Ended":"Happens"} ${esc(when(end))}</div></div>
- ${g.winner_name?`<div class="gv-won">Winner: <b>${esc(g.winner_name)}</b></div>`:""}
- <div class="gv-open"><button type="button" data-open>${g.winner_name?"See the wheel":over?(isMod()?"Spin the wheel":"See the wheel"):"Enter the giveaway"}</button></div>
- ${isMod()?'<div class="gv-act"><button type="button" data-del>Delete</button></div>':""}
+ <div class="gv-go"><button type="button" data-open class="gv-btn">${btn}</button>${isMod()?'<button type="button" data-del class="gv-del">Delete</button>':""}</div>
  <div class="gv-msg"></div></article>`}
 function paint(){
  const run=G.filter(g=>!ended(g)),end=G.filter(ended);
  $("#f-run i").textContent=run.length;$("#f-end i").textContent=end.length;$("#f-all i").textContent=G.length;
  const L=filt==="run"?run.slice().sort((a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at)):filt==="end"?end:run.slice().sort((a,b)=>Date.parse(a.ends_at)-Date.parse(b.ends_at)).concat(end);
- $("#gv-list").innerHTML=L.length?L.map(card).join(""):'<div class="gv-empty">'+(G.length?(filt==="run"?"No giveaway is running right now.":"Nothing here yet."):"No giveaways yet."+(isMod()?" Press <b>Create a giveaway</b> to start one.":" Check back soon!"))+'</div>'}
+ $("#gv-list").innerHTML=L.length?L.map(card).join(""):'<div class="gv-empty">'+(G.length?(filt==="run"?"Nothing is running right now. Check back soon.":"Nothing here yet."):"Nothing here yet."+(isMod()?" Hit <b>Create a giveaway</b> to start the first one.":" The mods will post one soon."))+'</div>'}
 setInterval(()=>{let again=false;document.querySelectorAll(".gv-cd").forEach(e=>{const ms=+e.dataset.end-Date.now();if(ms<=0)again=true;else e.innerHTML=cd(ms)});if(again)paint()},1000);
 const note=(el,m)=>{const b=el.closest(".gv-card").querySelector(".gv-msg");b.textContent=m};
 $("#gv-list").addEventListener("click",async e=>{
@@ -85,7 +83,7 @@ $("#gv-list").addEventListener("click",async e=>{
 document.querySelectorAll(".gv-f [data-f]").forEach(b=>b.onclick=()=>{filt=b.dataset.f;document.querySelectorAll(".gv-f [data-f]").forEach(x=>x.classList.toggle("on",x===b));paint()});
 /* the Create button is only for moderators / admins */
 function syncMod(){const m=isMod();$("#gv-new").hidden=!m;
- $("#gv-tip").textContent=m?"You're a moderator: press Create a giveaway to start one.":(ME?"Giveaways are hosted by the moderators. Check back here to see what is being given away and when.":(EMAuth.configured?"Giveaways are hosted by the moderators. You can read everything without an account.":"The accounts server isn't set up yet, see SETUP.md."))}
+ $("#gv-tip").textContent=m?"You're a mod, so you can start one with the button above.":(ME?"The mods run these. Come back here to see what's up for grabs and when it ends.":(EMAuth.configured?"The mods run these. You can look around without an account, but you need one to join.":"The accounts server isn't set up yet, see SETUP.md."))}
 syncMod();[1500,4000].forEach(t=>setTimeout(()=>{syncMod();paint()},t));
 /* create window */
 const ov=$("#gv-ov");
@@ -144,16 +142,16 @@ $("#gv-new").onclick=openNew;
 const label=g=>g.kind==="items"?(g.items.length<=2?g.items.join(" + "):g.items.slice(0,2).join(", ")+" +"+(g.items.length-2)+" more"):g.kind==="robux"?spc(g.amount)+" Robux":g.kind==="rubies"?spc(g.amount)+" Rubies":(g.prize_text||"a special prize");
 let WH=null,NT=false,ELIG=null,WT=null,spinning=false,known={};
 const wm=document.createElement("div");wm.className="gv-ov";wm.hidden=true;
-wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>Giveaway wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
+wm.innerHTML='<div class="gv-md gv-wh" role="dialog" aria-modal="true" aria-label="Giveaway wheel"><button class="gv-x" type="button" aria-label="Close">\u2715</button><h2>The wheel</h2><p class="gv-wp" id="w-prize"></p><div class="gv-wheel"><div class="gv-ptr"></div><div class="gv-wr" id="w-wr"><canvas id="w-cv" width="640" height="640"></canvas></div></div><div class="gv-wwin" id="w-win" hidden></div><div class="gv-wst" id="w-st"></div><div class="gv-wa" id="w-act"></div><p class="gv-msg" id="w-msg"></p><div class="gv-wl" id="w-list"></div></div>';
 document.body.appendChild(wm);
 const wb=document.createElement("div");wb.className="gv-wbn";wb.hidden=true;document.body.appendChild(wb);
 wb.onclick=()=>{wb.hidden=true};
-const COL=i=>"hsl("+((i*137.5)%360)+",62%,"+(i%2?"46%":"54%")+")";
+const PAL=["#d9627f","#e0a04a","#6aa57f","#5b8fc4","#9a78c2","#c97b52","#4fa3a5"],COL=(i,n)=>PAL[(i===n-1&&n>1&&i%PAL.length===0)?3:i%PAL.length];
 function drawWheel(E){const cv=$("#w-cv"),x=cv.getContext("2d"),S=640,R=S/2-6,n=E.length;x.clearRect(0,0,S,S);
  x.save();x.translate(S/2,S/2);
  if(!n){x.beginPath();x.arc(0,0,R,0,7);x.fillStyle="#3a3a42";x.fill();x.fillStyle="#bbb";x.font="700 30px Montserrat,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("No entries yet",0,0)}
  else{const seg=2*Math.PI/n;
-  for(let i=0;i<n;i++){const a0=-Math.PI/2+i*seg;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a0+seg);x.closePath();x.fillStyle=COL(i);x.fill();if(n>1&&n<=300){x.lineWidth=n>120?0.6:2;x.strokeStyle="#0003";x.stroke()}}
+  for(let i=0;i<n;i++){const a0=-Math.PI/2+i*seg;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a0+seg);x.closePath();x.fillStyle=COL(i,n);x.fill();if(n>1&&n<=300){x.lineWidth=n>120?0.6:2;x.strokeStyle="#0003";x.stroke()}}
   const fs0=Math.min(28,seg*R*0.6);
   if(fs0>=8)for(let i=0;i<n;i++){let t=E[i].username;if(t.length>16)t=t.slice(0,15)+"\u2026";x.save();x.rotate(-Math.PI/2+(i+.5)*seg);x.font="700 "+fs0+"px Montserrat,sans-serif";
    const mw=R-70,w=x.measureText(t).width,k=w>mw?mw/w:1;x.font="700 "+Math.max(7,fs0*k)+"px Montserrat,sans-serif";x.textAlign="right";x.textBaseline="middle";x.lineWidth=4;x.strokeStyle="#0008";x.fillStyle="#fff";x.strokeText(t,R-22,0);x.fillText(t,R-22,0);x.restore()}}
@@ -161,8 +159,8 @@ function drawWheel(E){const cv=$("#w-cv"),x=cv.getContext("2d"),S=640,R=S/2-6,n=
  x.beginPath();x.arc(0,0,34,0,7);x.fillStyle="#1c1c20";x.fill();x.lineWidth=5;x.strokeStyle="#ff6fb5";x.stroke();x.restore()}
 const setRot=d=>{$("#w-wr").style.transform="rotate("+d+"deg)"};
 function winLine(g){return"The winner of the giveaway for "+label(g)+" is "+g.winner_name+"!"}
-function showWinner(g){const w=$("#w-win");w.hidden=false;w.innerHTML='<span>\ud83c\udf89</span> The winner of the giveaway for <b>'+esc(label(g))+'</b> is <b class="who">'+esc(g.winner_name)+'</b> !';
- if(wm.hidden){wb.innerHTML='\ud83c\udf89 '+esc(winLine(g))+' <small>(tap to close)</small>';wb.hidden=false}else wb.hidden=true;clearTimeout(wb._t);wb._t=setTimeout(()=>{wb.hidden=true},15000)}
+function showWinner(g){const w=$("#w-win");w.hidden=false;w.innerHTML='The winner of the giveaway for <b>'+esc(label(g))+'</b> is <b class="who">'+esc(g.winner_name)+'</b> !';
+ if(wm.hidden){wb.innerHTML=esc(winLine(g))+' <small>(tap to close)</small>';wb.hidden=false}else wb.hidden=true;clearTimeout(wb._t);wb._t=setTimeout(()=>{wb.hidden=true},15000)}
 function spinTo(g,E,done){
  let i=E.findIndex(e=>e.user_id===g.winner_id);if(i<0){E.push({user_id:g.winner_id,username:g.winner_name});i=E.length-1;WH.E=E;drawWheel(E)}
  const n=E.length,seg=360/n,jit=(Math.random()-.5)*seg*.7,target=360*7+(360-((i+.5)*seg+jit)),T=9000,t0=performance.now();spinning=true;
@@ -173,16 +171,16 @@ async function eligible(){if(!UID)return false;if(ELIG!==null)return ELIG;
  try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified,roblox_id"))[0]||{};ELIG=!!(r.discord_verified||Number(r.roblox_id)>0)}
  catch(e){try{const r=(await api("profiles?id=eq."+encodeURIComponent(UID)+"&select=discord_verified"))[0]||{};ELIG=!!r.discord_verified}catch(e2){ELIG=false}}return ELIG}
 function wPaint(){if(!WH)return;const g=G.find(x=>x.id===WH.id);if(!g)return;const E=WH.E,over=ended(g),mine=E.some(e=>e.user_id===UID);
- $("#w-prize").innerHTML="Prize: <b>"+esc(label(g))+"</b> \u00b7 hosted by "+esc(g.username);
+ $("#w-prize").innerHTML="Up for grabs: <b>"+esc(label(g))+"</b> \u00b7 from "+esc(g.username);
  $("#w-st").innerHTML=(g.winner_name?"This giveaway is finished.":over?"The timer is over.":'Time left: <span class="gv-cd" data-end="'+Date.parse(g.ends_at)+'">'+cd(Date.parse(g.ends_at)-Date.now())+'</span>')+" \u00b7 "+E.length+(E.length===1?" person entered":" people entered");
  let a="";
  if(!g.drawn_at&&!over){if(!ME)a='<span class="gv-note">Log in to enter.</span>';
-  else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="notify" class="gv-ghost'+(NT?' on':'')+'">'+(NT?'\ud83d\udd14 We will notify you \u2713':'\ud83d\udd14 Notify me')+'</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>'+(NT?'':'<span class="gv-note gv-nt">You get a notification when the winner is picked. Notifications must be on in \u2699 Settings.</span>');
+  else if(mine)a='<button type="button" class="go ok" disabled>You are in \u2713</button><button type="button" data-w="notify" class="gv-ghost'+(NT?' on':'')+'">'+(NT?'Notification on \u2713':'Notify me')+'</button><button type="button" data-w="leave" class="gv-ghost">Leave</button>'+(NT?'':'<span class="gv-note gv-nt">We will send you a notification when the winner is picked. Your notifications need to be on in Settings.</span>');
   else if(ELIG===false)a='<span class="gv-note">To enter you need a verified Discord or a linked Roblox account. Do that on your <a href="profile.html">profile</a>.</span>';
-  else a='<button type="button" class="go" data-w="enter">Enter the giveaway</button>'}
+  else a='<button type="button" class="go" data-w="enter">Join the giveaway</button>'}
  if(!g.drawn_at&&over&&isMod())a='<button type="button" class="go" data-w="spin"'+(E.length&&!spinning?"":" disabled")+'>Spin the wheel</button>';
  else if(!g.drawn_at&&over)a='<span class="gv-note">'+(E.length?"Waiting for a moderator to spin the wheel.":"Nobody entered this giveaway.")+'</span>';
- if(!g.drawn_at&&!over&&isMod())a+='<button type="button" class="go" data-w="now"'+(spinning?' disabled':'')+'>Start now</button><span class="gv-note">Or wait for the timer. \u201cStart now\u201d ends the timer and spins the wheel right away.</span>';
+ if(!g.drawn_at&&!over&&isMod())a+='<button type="button" class="go" data-w="now"'+(spinning?' disabled':'')+'>Start now</button><span class="gv-note">You can also just wait for the timer. Start now ends it early and spins straight away.</span>';
  $("#w-act").innerHTML=a;
  $("#w-list").innerHTML=E.length?"<b>Entered ("+E.length+")</b><div>"+E.map(e=>'<span class="'+(g.winner_id===e.user_id?"win":"")+'">'+esc(e.username)+"</span>").join("")+"</div>":""}
 async function openWheel(id,auto){const g=G.find(x=>x.id===id);if(!g)return;
