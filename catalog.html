@@ -1374,21 +1374,21 @@ function openAdd(){
   catch(x){pv.textContent="Could not read that image. Use a PNG, JPG, WebP or GIF file."}});
  d.addEventListener("click",async e=>{
   if(e.target===d||e.target.id==="ai-no")return d.remove();
-  if(e.target.id!=="ai-go")return;
-  const g=x=>d.querySelector(x),err=m=>g("#ai-e").textContent=m;
+  if(e.target.id!=="ai-go"||d._busy)return;d._busy=true;
+  const g=x=>d.querySelector(x),err=m=>{g("#ai-e").textContent=m;if(m&&!/^Uploading/.test(m))d._busy=false};
   const n=g("#ai-n").value.trim(),p=g("#ai-p").value.trim()||"?";
   if(!n)return err("Give the item a name.");
   if(items.some(i=>i.n.toLowerCase()===n.toLowerCase()))return err("An item with that name already exists.");
   let img=d._img||"";const f=g("#ai-i").files[0];
   if(f&&!img){try{img=await fileToImg(f,420)}catch(x){return err("Could not read that image. Use a PNG, JPG, WebP or GIF file.")}}
   if(f&&!img)return err("The image could not be processed. Try another file.");
-  if(img&&img.indexOf("data:")===0){err("Uploading the image\u2026");img=await pushImg(img);err("")}
+  if(img&&img.indexOf("data:")===0){err("Uploading the image\u2026");try{img=await pushImg(img)}catch(x){}err("")}
   const c={n,t:g("#ai-t").value,p,r:g("#ai-r").checked,u:g("#ai-u").checked,ub:g("#ai-ub").checked,x:g("#ai-x").checked,d:g("#ai-d").value,
    stars:+g("#ai-s").value||0,copies:g("#ai-c").value.trim(),credit:g("#ai-cr").value.trim(),
    lines:g("#ai-l").value.split("\n").map(x=>x.trim()).filter(Boolean),img};
   const wasClean=JSON.stringify(OVR)===SAVED;
   CUSTOM.push(c);
-  const localOK=saveCustom();if(!localOK&&!(window.EMData&&EMData.enabled()&&EMAuth.canEdit())){CUSTOM.pop();return err("This device has no room left to save it. Ask the admin to press Free up space first.")}
+  const localOK=saveCustom();if(!localOK&&!canPub()){CUSTOM.pop();return err("This device has no room left to save it. Ask the admin to press Free up space first.")}
   addCustomItem(c);
   if(c.d!=="none"){OVR[n]=Object.assign({},OVR[n],Object.assign({d:c.d,t:Date.now()},FO(g)));persist()}
   else{OVR[n]=Object.assign({},OVR[n],Object.assign({t:Date.now()},FO(g)));persist()}
@@ -1550,19 +1550,65 @@ document.addEventListener("click",e=>{if(e.target.id==="mf"&&!mlm.hidden)setTime
 const mlb=document.createElement("button");mlb.id="mlbtn";mlb.type="button";mlb.className="mlbtn";mlb.textContent="My Lists";mlb.addEventListener("click",openML);$("#q").before(mlb);
 if(/[?&]lists=1/.test(location.search))openML();
 
+/* ---- Unpublished-item protection (fixes items vanishing, especially on mobile) ----
+   The flag em_custom_pend stays set from the moment an item is added/deleted until the server confirms it.
+   While it is set, a background sync can never throw the local items away, and a failed save is retried. */
+const PENDK="em_custom_pend";let pendN=0,pendT=null;
+const isPend=()=>{if(pendN>0)return true;try{return localStorage.getItem(PENDK)==="1"}catch(e){return false}};
+const setPend=v=>{try{v?localStorage.setItem(PENDK,"1"):localStorage.removeItem(PENDK)}catch(e){}};
+const canPub=()=>!!(window.EMData&&EMData.enabled()&&EMAuth.canEdit());
+function refreshCustom(c){
+ const it=items.find(i=>i.n===c.n);if(!it)return addCustomItem(c);
+ it.t=c.t;it.p0=c.p;it.r0=!!c.r;it.u0=!!c.u;it.ub0=!!c.ub;
+ if(c.img)IMG[c.n]=c.img;
+ const inf=INFO[c.n]||(INFO[c.n]={lines:[]});inf.lines=(c.lines||[]).slice();
+ inf.copies=c.copies||undefined;inf.stars=c.stars||undefined;inf.credit=c.credit||undefined;
+ try{STAR0[c.n]=c.stars||0;CR0[c.n]=c.credit||"";CP0[c.n]=c.copies||"";LN0[c.n]=(c.lines||[]).slice()}catch(e){}
+ if(c.x)EXO.add(c.n);else EXO.delete(c.n);
+ if(c.d&&c.d!=="none")TR[c.n]=c.d}
 async function pubCustom(clean){
- if(!(window.EMData&&EMData.enabled()&&EMAuth.canEdit()))return;
- try{await EMData.put("custom",JSON.stringify(CUSTOM));
-  if(clean){const raw=JSON.stringify(OVR);await EMData.put("overrides",raw);SAVED=raw;try{localStorage.setItem("ovr_saved",raw)}catch(e){}updSB()}}
- catch(e){alert("Saved here, but saving for everyone failed: "+e.message)}}
+ if(!canPub())return;
+ pendN++;setPend(1);
+ try{
+  await EMData.put("custom",JSON.stringify(CUSTOM));
+  if(clean){const raw=JSON.stringify(OVR);await EMData.put("overrides",raw);SAVED=raw;try{localStorage.setItem("ovr_saved",raw)}catch(e){}updSB()}
+  pendN--;if(!pendN)setPend(0);
+ }catch(e){
+  pendN--;
+  toast("Saved on this device, but not for everyone yet ("+e.message+"). Retrying automatically - keep this page open.");
+  schedRetry()}}
+function schedRetry(){clearTimeout(pendT);pendT=setTimeout(retryPub,6000)}
+async function retryPub(){
+ if(!canPub()||pendN>0||!isPend())return;
+ try{
+  /* pull what the server has first, so retrying never wipes items that other editors added meanwhile */
+  const r=await EMAuth.rest("site_state?select=value&key=eq.custom");
+  if(r&&r[0]&&r[0].value){let arr;try{arr=JSON.parse(r[0].value)}catch(e){arr=null}
+   if(Array.isArray(arr)){let add=false;for(const c of arr)if(!CUSTOM.some(x=>x.n===c.n)){CUSTOM.push(c);addCustomItem(c);add=true}
+    if(add){saveCustom();applyOvr();render()}}}
+  pendN++;
+  try{await EMData.put("custom",JSON.stringify(CUSTOM));pendN--;if(!pendN)setPend(0);forceResync("custom");toast("Saved for everyone.")}
+  catch(e){pendN--;throw e}
+ }catch(e){schedRetry()}}
+addEventListener("online",()=>setTimeout(retryPub,500));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(retryPub,800)});
+addEventListener("pageshow",()=>setTimeout(retryPub,1500));
+setTimeout(retryPub,2500);
 if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{
  if(k==="custom"){let arr;try{arr=JSON.parse(v)}catch(e){return}
   if(!Array.isArray(arr))return;
+  if(isPend()){
+   /* we have changes the server does not know yet: keep them, only take in what is new, and do not mark this version as seen */
+   let add=false;for(const c of arr)if(!CUSTOM.some(x=>x.n===c.n)){CUSTOM.push(c);addCustomItem(c);add=true}
+   saveCustom();if(add){applyOvr();render()}
+   if(pendN===0)retryPub();return false}
   const have=new Set(CUSTOM.map(c=>c.n)),want=new Set(arr.map(c=>c.n));
   try{localStorage.setItem("em_custom",v)}catch(e){}
   if([...have].some(n=>!want.has(n))){try{const x=+sessionStorage.getItem("em_rl")||0;if(Date.now()-x>8000){sessionStorage.setItem("em_rl",Date.now());location.reload()}}catch(e){}return}
   let added=false;for(const c of arr)if(!have.has(c.n)){CUSTOM.push(c);addCustomItem(c);added=true}
-  if(added){applyOvr();render()}
+  /* items that already exist here but were changed on another device (e.g. PC) are updated too, so mobile matches PC */
+  for(const c of arr){const j=CUSTOM.findIndex(x=>x.n===c.n);if(j>-1&&JSON.stringify(CUSTOM[j])!==JSON.stringify(c)){CUSTOM[j]=c;refreshCustom(c);added=true}}
+  if(added){try{applyMedia()}catch(e){}applyOvr();render()}
  }else if(k==="overrides"){
   if(EDIT&&JSON.stringify(OVR)!==SAVED)return false;
   let o;try{o=JSON.parse(v)}catch(e){return}
