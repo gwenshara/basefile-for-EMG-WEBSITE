@@ -77,10 +77,11 @@ export default {
     }
 
     if (hasList) {
-      const kind = d.kind === "wishlist" ? "Wishlist" : "Favorites";
-      const n = Array.isArray(d.items) ? d.items.length : 0;
+      const isAd = d.kind === "tradead";
+      const kind = isAd ? "trade ad" : (d.kind === "wishlist" ? "Wishlist" : "Favorites");
+      const n = Array.isArray(d.items) ? d.items.filter((i) => i.s !== "cross" && i.s !== "note").length : 0;
       const title = d.username + "\u2019s " + kind + " \u2013 EM Wiki";
-      const desc = n + " item" + (n === 1 ? "" : "s") + " \u00b7 Total value: " + spc(d.total || 0) + " Robux";
+      const desc = isAd ? n + " item" + (n === 1 ? "" : "s") + " in this trade ad \u00b7 EM Wiki" : n + " item" + (n === 1 ? "" : "s") + " \u00b7 Total value: " + spc(d.total || 0) + " Robux";
       const img = SITE + "/list-img/" + code + ".jpg?v=" + (d.updated || 0);
       rw = rw
         .on("title", { element(e) { e.setInnerContent(title); } })

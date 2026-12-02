@@ -26,12 +26,17 @@
  Promise.all([rpc("get_list_share",{p_code:code}),rpc("get_list_image",{p_code:code})]).then(function(a){
   var d=a[0],img=a[1];
   if(!d){card.innerHTML='<div class="ls-state">This list does not exist (anymore).</div>';return}
-  var nm=d.kind==="wishlist"?"Wishlist":"Favorites";
+  var isAd=d.kind==="tradead",nm=isAd?"trade ad":(d.kind==="wishlist"?"Wishlist":"Favorites");
   document.title=d.username+"\u2019s "+nm+" \u2013 EM Wiki";
-  var rows=(d.items||[]).map(function(i){return'<li><span class="ls-n">'+esc(i.n)+(i.q>1?' <em>x'+(+i.q|0)+'</em>':'')+'</span><span class="ls-v"><i></i>'+esc(i.p||spc(i.v))+'</span></li>'}).join("");
+  var its=d.items||[],row=function(i){return'<li><span class="ls-n">'+esc(i.n)+(i.q>1?' <em>x'+(+i.q|0)+'</em>':'')+'</span><span class="ls-v"><i></i>'+esc(i.p||spc(i.v))+'</span></li>'},rows;
+  if(isAd){var G=[["trade","Trading these"],["overpay","Looking for overpay on these"],["looking","Looking for"],["notlook","Not looking for"]];
+   rows=G.map(function(g){var l=its.filter(function(i){return i.s===g[0]});return l.length?'<li class="ls-g">'+esc(g[1])+'</li>'+l.map(row).join(""):""}).join("")
+    +its.filter(function(i){return i.s==="cross"}).map(function(i){return'<li class="ls-g">Crosstrading for</li><li><span class="ls-n">'+esc(i.n)+'</span></li>'}).join("")
+    +its.filter(function(i){return i.s==="note"}).map(function(i){return'<li class="ls-g">Note</li><li><span class="ls-n">'+esc(i.n)+'</span></li>'}).join("")}
+  else rows=its.map(row).join("");
   card.innerHTML='<h2><a href="profile.html?u='+encodeURIComponent(d.username)+'">'+esc(d.username)+'</a>\u2019s '+nm+'</h2>'
    +(img?'<img class="ls-img" alt="" src="'+esc(img)+'">':'')
-   +'<ul class="ls-l">'+rows+'</ul><div class="ls-t">Total value <b><i></i>'+spc(d.total)+'</b></div>'
+   +'<ul class="ls-l">'+rows+'</ul>'+(isAd?'':'<div class="ls-t">Total value <b><i></i>'+spc(d.total)+'</b></div>')
    +'<a class="ls-b" href="catalog.html">Open the catalog</a>';
  }).catch(function(){card.innerHTML='<div class="ls-state">Could not load this list. Try again in a moment.</div>'});
 })();
