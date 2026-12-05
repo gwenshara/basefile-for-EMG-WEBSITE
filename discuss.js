@@ -23,6 +23,7 @@ function rebuild(){if(!HAS_ITEMS)return;
    stars:o.s!==undefined?o.s:(st[i.n]||0),trend:o.d!==undefined?(o.d==="none"?null:o.d):(TD0.TR[i.n]||null)}});
  BYN={};ITEMS.forEach(i=>BYN[i.n]=i)}
 rebuild();
+if(HAS_ITEMS&&window.EMCat)EMCat.live=true;
 if(HAS_ITEMS&&window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{const j=JSON.parse(v);if(k==="overrides")LIVE.ovr=j;else if(k==="custom")LIVE.custom=j;else if(k==="images")LIVE.images=j;rebuild();try{if(cur)paintChat(false)}catch(e2){}}catch(e){}return false});
 const TL={up:"Increasing",down:"Receding",flat:"Stabilizing",fluct:"Fluctuating",infl:"Inflated"};
 const TYPE={g:"Gear",p:"Pet",t:"Title",e:"Effect",o:"Death"};

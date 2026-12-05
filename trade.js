@@ -136,7 +136,7 @@ $("#feed").onclick=async e=>{const c=e.target.closest("[data-chk]"),d=e.target.c
  if(d&&confirm("Delete this ad?")){try{await Ads.del(d.dataset.del);await feed()}catch(x){alert("Couldn't delete: "+x.message)}}};
 api.redraw();tab(location.hash==="#hub"?"hub":"chk");
 
-if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="overrides"){localStorage.setItem("ovr",v);localStorage.setItem("ovr_saved",v)}else if(k==="custom"){if(localStorage.getItem("em_custom_pend")==="1"){const L=ld("em_custom",[]);(JSON.parse(v)||[]).forEach(c=>{if(!L.some(x=>x.n===c.n))L.push(c)});localStorage.setItem("em_custom",JSON.stringify(L))}else localStorage.setItem("em_custom",v)}else if(k==="images")localStorage.setItem("em_images",v)}catch(e){}
+if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="overrides"){localStorage.setItem("ovr",v);localStorage.setItem("ovr_saved",v)}else if(k==="custom"){if(window.EMCat)return;if(localStorage.getItem("em_custom_pend")==="1"){const L=ld("em_custom",[]);(JSON.parse(v)||[]).forEach(c=>{if(!L.some(x=>x.n===c.n))L.push(c)});localStorage.setItem("em_custom",JSON.stringify(L))}else localStorage.setItem("em_custom",v)}else if(k==="images")localStorage.setItem("em_images",v)}catch(e){}
  try{const x=+sessionStorage.getItem("em_rl")||0;if(Date.now()-x>8000){sessionStorage.setItem("em_rl",Date.now());setTimeout(()=>location.reload(),50)}}catch(e){}});
 
 document.addEventListener("input",e=>{const r=e.target.closest&&e.target.closest("[data-rb]");if(!r)return;const k=r.dataset.rb,v=Math.max(0,Math.min(99999999,parseInt(r.value,10)||0));

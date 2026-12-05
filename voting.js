@@ -151,7 +151,7 @@ async function submit(btn){
  btn.disabled=false}
 $("#vt-new").onclick=openNew;
 if(!ME)$("#vt-tip").textContent=EMAuth.configured?"Log in (top left) to create polls, vote and comment. You can read everything without an account.":"The accounts server isn't set up yet, see SETUP.md.";
-if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="overrides"){localStorage.setItem("ovr",v);localStorage.setItem("ovr_saved",v)}else if(k==="custom")localStorage.setItem("em_custom",v);else if(k==="images")localStorage.setItem("em_images",v)}catch(e){}
+if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="overrides"){localStorage.setItem("ovr",v);localStorage.setItem("ovr_saved",v)}else if(k==="custom"&&!window.EMCat)localStorage.setItem("em_custom",v);else if(k==="images")localStorage.setItem("em_images",v)}catch(e){}
  try{const x=+sessionStorage.getItem("em_rl")||0;if(Date.now()-x>8000){sessionStorage.setItem("em_rl",Date.now());setTimeout(()=>location.reload(),50)}}catch(e){}});
 load();
 })();

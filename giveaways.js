@@ -6,7 +6,7 @@ const CFG=window.EM_SUPABASE||{};
 ld("em_custom",[]).forEach(c=>{if(TD.items.some(i=>i.n===c.n))return;TD.items.push({n:c.n,t:c.t,p:c.p,r:!!c.r,u:!!c.u});if(c.img)TD.thumbs[c.n]={a:c.img}});
 Object.entries(ld("em_images",{})).forEach(([n,u])=>{if(u)TD.thumbs[n]={a:u}});
 const ITEMS=TD.items.slice(),by=n=>ITEMS.find(i=>i.n===n);
-if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="images"){localStorage.setItem("em_images",v);const o=JSON.parse(v)||{};Object.entries(o).forEach(([n,u])=>{if(u)TD.thumbs[n]={a:u}});if(typeof paint==="function")paint()}else if(k==="custom")localStorage.setItem("em_custom",v)}catch(e){}});
+if(window.EMData&&EMData.enabled())EMData.onChange((k,v)=>{try{if(k==="images"){localStorage.setItem("em_images",v);const o=JSON.parse(v)||{};Object.entries(o).forEach(([n,u])=>{if(u)TD.thumbs[n]={a:u}});if(typeof paint==="function")paint()}else if(k==="custom"&&!window.EMCat)localStorage.setItem("em_custom",v)}catch(e){}});
 const thumb=n=>{const i=by(n),t=TD.thumbs[n]||{};let h="";
  if(t.fx){h=(t.m?`<img class="fxm" src="${t.m}" alt="">`:"")+`<img class="fxa" src="${t.a}" alt="">`}else if(t.a)h=`<img src="${t.a}" alt="">`;
  return`<span class="th ${i?i.t:"g"}">${h}</span>`};
